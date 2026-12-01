@@ -1,8 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
-import { AppNotification } from '../../models/notification.interface';
 import { NotificationComponent } from '../components/notification/notification.component';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
+import { Notification } from '../../models/app.interface';
 
 @Component({
   selector: 'app-notifications',
@@ -12,7 +12,7 @@ import { BackButtonComponent } from '../../components/back-button/back-button.co
   styleUrls: ['./notifications.component.css'],
 })
 export class NotificationsComponent {
-  notifications: AppNotification[] = [
+  notifications: Notification[] = [
     { id: 1, title: 'Partido programado', description: 'Tienes un partido el 28 de enero a las 19:00', createdAt: new Date().toISOString(), type: 'info' },
     { id: 2, title: 'Nuevo mensaje', description: 'Tu capitán ha actualizado la alineación', createdAt: new Date(Date.now() - 3600_000).toISOString(), type: 'success' },
     { id: 3, title: 'Resultado pendiente', description: 'Recuerda reportar el resultado del último partido', createdAt: new Date(Date.now() - 86_400_000).toISOString(), type: 'warning' },
@@ -22,5 +22,5 @@ export class NotificationsComponent {
     this.notifications = this.notifications.filter((n) => n.id !== id);
   }
 
-  trackById = (_: number, item: AppNotification) => item.id;
+  trackById = (_: number, item: Notification) => item.id;
 }

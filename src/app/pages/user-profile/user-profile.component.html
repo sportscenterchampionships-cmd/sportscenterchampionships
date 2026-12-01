@@ -8,7 +8,7 @@
     </div>
     <p class="subtitle">Crea tu perfil y empieza a competir</p>
 
-    <form (ngSubmit)="saveProfile()" #form="ngForm">
+    <form #form="ngForm">
 
       <!-- AVATAR -->
       <div class="avatar-upload">
@@ -148,7 +148,8 @@
       <button
         type="submit"
         class="mobile-submit"
-        [disabled]="loading || !form.valid"
+        (click)="saveProfile()"
+        [disabled]="loading"
       >
         <span *ngIf="!loading">Crear cuenta</span>
         <span *ngIf="loading" class="spinner"></span>

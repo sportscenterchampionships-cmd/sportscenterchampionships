@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SupabaseService } from '../../services/core/supabase.service';
-import { SportCard } from '../../models/app.interface';
+import { SportCard, Player } from '../../models/app.interface';
 import { UserService } from '../../services/user/user.service';
 import { Router } from '@angular/router';
 import { SportsSelectorComponent } from '../components/sports-selector/sports-selector.component';
@@ -24,7 +24,8 @@ import { BackButtonComponent } from '../../components/back-button/back-button.co
 
 
 export class UserProfileComponent {
-  profile = {
+  profile: Player = {
+    id: '',
     name: '',
     email: '',
     password: '',
@@ -94,10 +95,8 @@ constructor() {}
 async onAvatarSelected(event: any) {
   const file = event.target.files[0];
   if (!file) return;
-  const urlImg = await this.supabase.uploadAvatar(file);
-  if (urlImg) {
-    this.profile.avatar_url = urlImg;
-  }
+  // No subimos aún. Guardamos y lo subimos tras tener sesión activa
+  this.avatarFile = file;
 }
 
 onSportsSelected(sports: SportCard[]) {
@@ -105,28 +104,38 @@ onSportsSelected(sports: SportCard[]) {
 }
 
 async saveProfile() {
+  this.loading = true;
   try {
-    this.loading = true;
-
+    // 1) Crear el usuario en Auth
     const { data, error: signUpError } = await this.supabase.signUp(
       this.profile.email,
       this.profile.password
     );
-
+    console.log('Sign up response:', data, signUpError);
     if (signUpError) throw signUpError;
 
-
-    if (this.avatarFile) {
-      this.profile.avatar_url =
-      await this.supabase.uploadAvatar(this.avatarFile);
+    // Si la confirmación de email está activada, no habrá sesión.
+    // En ese caso, no intentamos subir avatar ni crear el player todavía.
+    if (!data.session) {
+      console.info('Registro creado. Revisa tu email para confirmar la cuenta antes de continuar.');
+      return;
     }
 
+    // 2) Ya hay sesión (confirmación desactivada). Ahora sí podemos subir el avatar
+    if (this.avatarFile) {
+      this.profile.avatar_url = await this.supabase.uploadAvatar(this.avatarFile);
+    }
+
+    // 3) Insertar el player con el id del usuario autenticado
     await this.userService.createUser({
+      id: data.user?.id || '',
       name: this.profile.name,
       email: this.profile.email,
       avatar_url: this.profile.avatar_url,
       language: this.profile.language,
-      birth_date: this.profile.birthdate,
+      phone: this.profile.phone,
+      password: this.profile.password,
+      birthdate: this.profile.birthdate,
       gender: this.profile.gender,
       position: this.profile.position,
       notifications: this.profile.notifications,
@@ -134,18 +143,12 @@ async saveProfile() {
       zone: this.profile.zone,
     });
 
-    // Loguear inmediatamente
-    const { data: loginData, error: loginError } = await this.supabase.signInWithEmail(
-      this.profile.email,
-      this.profile.password
-    );
-    if (loginError) throw loginError;
-    console.log('Login after sign up:', loginData);
+    // No intentes hacer sign-in otra vez: ya hay sesión si hemos llegado aquí
+    this.router.navigate(['/dashboard']);
   } catch (err) {
     console.error(err);
   } finally {
     this.loading = false;
-    this.router.navigate(['/user_onboarding']);
   }
 }
 

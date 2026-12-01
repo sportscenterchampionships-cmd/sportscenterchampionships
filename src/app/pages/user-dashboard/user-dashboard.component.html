@@ -4,9 +4,9 @@
   <div class="container hero-content">
     <header class="dashboard-header on-hero">
       <div class="user-info">
-        <img [src]="user.avatar" class="avatar clickable" (click)="goToProfile()" alt="Avatar" title="Ver perfil" />
+        <img [src]="player.avatar_url" class="avatar clickable" (click)="goToProfile()" alt="Avatar" title="Ver perfil" />
         <div>
-          <h3 class="greeting">Hola, {{ user.name }}</h3>
+          <h3 class="greeting">Hola, {{ player.name }}</h3>
           <span class="subtitle">Bienvenido de nuevo</span>
         </div>
       </div>

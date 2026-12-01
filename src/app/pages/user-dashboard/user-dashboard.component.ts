@@ -1,11 +1,12 @@
 import { CommonModule } from "@angular/common";
-import { Component } from "@angular/core";
+import { Component, OnInit } from "@angular/core";
 import { Router } from '@angular/router';
 import { MyGamesComponent } from "../components/my-games/my-games.component";
 import { FooterComponent } from "../../components/footer/footer.component";
 import { MyTeamsComponent } from "../components/my-teams/my-teams.component";
 import { MyCompetitionsComponent } from "../components/my-competitions/my-competitions.component";
-import { Team, Competition, Game } from '../../models/app.interface';
+import { Team, Competition, Game, Player } from '../../models/app.interface';
+import { SupabaseService } from "../../services/core/supabase.service";
 
 @Component({
   selector: 'app-user-dashboard',
@@ -14,13 +15,9 @@ import { Team, Competition, Game } from '../../models/app.interface';
   templateUrl: './user-dashboard.component.html',
   styleUrls: ['./user-dashboard.component.css'],
 })
-export class UserDashboardComponent {
-  constructor(private router: Router) {}
+export class UserDashboardComponent implements OnInit{
 
-  user = {
-    name: 'Albert',
-    avatar: 'assets/images/default-avatar.jpg',
-  };
+  player!: Player;
 
   teams: Team[] = [
     { id: 1, name: 'Ace Masters', sport_id: 1, image: 'assets/images/team-default.png', gender: 'mixed', active: true, created_at: '', updated_at: '' },
@@ -38,6 +35,41 @@ export class UserDashboardComponent {
     { id: 201, competition_id: 2, date: '2025-02-05T20:00:00', type: 'tournament', sport_id: 'tennis', sport_name: 'tennis', location: 'Real Club de Tenis', level: 3, team1: this.teams[0], team2: this.teams[1], status: 'completed', result: '6-4, 3-6, 7-6', updated_at: '', created_at: '' },
     { id: 202, competition_id: 2, date: '2025-02-12T20:30:00', type: 'tournament', sport_id: 'tennis', sport_name: 'tennis', location: 'Real Club de Tenis', level: 3, team1: this.teams[1], team2: this.teams[0], status: 'scheduled', updated_at: '', created_at: '' }
   ];
+
+
+  constructor(private router: Router, public supabaseService: SupabaseService) {}
+
+  ngOnInit(): void {
+    this.supabaseService.getUser().then(user => {
+      if (user) {
+        this.player = {
+          id: user.id,
+          name: user.user_metadata['full_name'] || 'Usuario',
+          email: user.email || '',
+          password: '',
+          phone: user.user_metadata['phone'] || '',
+          language: user.user_metadata['language'] || 'en',
+          avatar_url: user.user_metadata['avatar_url'] || 'assets/images/default-avatar.jpg',
+          zone: user.user_metadata['zone'] || '',
+          city: user.user_metadata['city'] || '',
+          position: user.user_metadata['position'] || '',
+          birthdate: user.user_metadata['birthdate'] || '',
+          gender: user.user_metadata['gender'] || '',
+          notifications: true
+          // country: user.user_metadata['country'] || '',
+          // created_at: user.created_at || '',
+          // updated_at: user.updated_at || ''
+        }
+      }
+    });
+  }
+
+  // user = {
+  //   name: 'Albert',
+  //   avatar: 'assets/images/default-avatar.jpg',
+  // };
+
+
 
   goToNotifications() {
     this.router.navigate(['/notifications']);

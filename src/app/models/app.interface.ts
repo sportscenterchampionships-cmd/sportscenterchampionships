@@ -96,6 +96,14 @@ export interface UserDashboardData {
   competitions: Competition[];
 }
 
+export interface Sport {
+  key: string;
+  name: string;
+  image: string;
+  color: string;
+  active: boolean;
+}
+
 export interface SportCenter {
   id?: number;
   name: string;
@@ -130,4 +138,29 @@ export interface DayAvailability {
   enabled: boolean;
   morning: TimeRange;
   afternoon: TimeRange;
+}
+
+export interface Player {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
+  language: string; // e.g., 'es'
+  avatar_url: string;
+  zone: string;
+  city: string;
+  position: string;
+  birthdate: string; // YYYY-MM-DD or ISO string
+  gender: string;
+  notifications: boolean;
+}
+
+export interface Notification {
+  id: number;
+  title: string;
+  description: string;
+  createdAt: string; // ISO date string
+  type?: 'info' | 'success' | 'warning' | 'error';
+  read?: boolean;
 }

@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { SupabaseService } from '../core/supabase.service';
+import { Player } from '../../models/app.interface';
 
 @Injectable({
   providedIn: 'root'
@@ -9,48 +10,56 @@ export class UserService {
   sb = inject(SupabaseService);
   constructor() { }
 
-  async createUser(profile: {
-    name: string;
-    email: string;
-    avatar_url?: string;
-    language?: string;
-    birth_date?: string;
-    gender?: string;
-    position?: string;
-    notifications?: boolean;
-    city?: string;
-    zone?: string;
-  }) {
+  async createUser(profile: Player) {
     const user = await this.sb.getUser();
     if (!user) throw new Error('User not authenticated');
 
+    if (!profile.name) throw new Error('Name is required');
+
+    // Prepare payload matching players table schema, using auth user id/email
+    const payload = {
+      id: user.id,
+      name: profile.name,
+      email: (user.email || profile.email),
+      phone: profile.phone ?? null,
+      language: profile.language ?? 'es',
+      avatar_url: profile.avatar_url ?? null,
+      zone: profile.zone ?? null,
+      city: profile.city ?? null,
+      position: profile.position ?? null,
+      birthdate: profile.birthdate ?? null,
+      gender: profile.gender ?? null,
+      notifications: profile.notifications ?? true,
+    };
+
     const { error } = await this.sb.supabase
-      .from('users')
-      .insert({
-        id: user.id,
-        ...profile,
-      });
+      .from('players')
+      .insert(payload);
 
     if (error) throw error;
   }
 
-  async updateUser(profile: Partial<{
-    name: string;
-    avatar_url: string;
-    language: string;
-    birth_date: string;
-    gender: string;
-    position: string;
-    notifications: boolean;
-    city: string;
-    zone: string;
-  }>) {
+  async updateUser(profile: Partial<Player>) {
     const user = await this.sb.getUser();
     if (!user) throw new Error('User not authenticated');
 
+    // Only update allowed columns in players table
+    const updatable: Partial<Player> = {
+      name: profile.name,
+      phone: profile.phone,
+      language: profile.language,
+      avatar_url: profile.avatar_url,
+      zone: profile.zone,
+      city: profile.city,
+      position: profile.position,
+      birthdate: profile.birthdate,
+      gender: profile.gender,
+      notifications: profile.notifications,
+    };
+
     const { error } = await this.sb.supabase
-      .from('users')
-      .update(profile)
+      .from('players')
+      .update(updatable)
       .eq('id', user.id);
 
     if (error) throw error;
@@ -61,7 +70,7 @@ export class UserService {
     if (!user) throw new Error('User not authenticated');
 
     const { error } = await this.sb.supabase
-      .from('users')
+      .from('players')
       .delete()
       .eq('id', user.id);
 
@@ -87,8 +96,5 @@ export class UserService {
       `)
       .order('date', { ascending: true });
   }
-
-
-
 
 }

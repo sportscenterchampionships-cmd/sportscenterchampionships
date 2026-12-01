@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { AppNotification } from '../../../models/notification.interface';
+import { Notification } from '../../../models/app.interface';
 
 @Component({
   selector: 'app-notification',
@@ -10,6 +10,6 @@ import { AppNotification } from '../../../models/notification.interface';
   styleUrls: ['./notification.component.css'],
 })
 export class NotificationComponent {
-  @Input({ required: true }) notification!: AppNotification;
+  @Input({ required: true }) notification!: Notification;
   @Output() delete = new EventEmitter<number>();
 }

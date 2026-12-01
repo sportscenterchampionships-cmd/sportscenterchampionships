@@ -46,9 +46,9 @@ export class SupabaseService {
     return this.supabase.auth.signUp({
       email,
       password,
-      options: {
-        emailRedirectTo: window.location.origin + '/sportscenterchampionships/',
-      },
+      // options: {
+      //   emailRedirectTo: window.location.origin + '/sportscenterchampionships/dashboard',
+      // },
     });
   }
 
