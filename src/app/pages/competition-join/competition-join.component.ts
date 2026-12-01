@@ -1,9 +1,22 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, EventEmitter, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
 import { CompetitionCardComponent } from '../components/competition-card/competition-card.component';
 import { Competition } from '../../models/app.interface';
+
+export interface CompetitionFilters {
+  name: string;
+  sport: string;
+  type: string;
+  level: string;
+  center: string;
+}
+
+export interface JoinCompetitionRequest {
+  competition: Competition;
+  accessCode?: string;
+}
 
 @Component({
   selector: 'app-competition-join',
@@ -13,7 +26,9 @@ import { Competition } from '../../models/app.interface';
   styleUrls: ['competition-join.component.css'],
 })
 export class CompetitionJoinComponent {
-  filters = {
+  @Output() joinRequested = new EventEmitter<JoinCompetitionRequest>();
+
+  filters: CompetitionFilters = {
     name: '',
     sport: '',
     type: '',
@@ -22,16 +37,22 @@ export class CompetitionJoinComponent {
   };
 
   results: Competition[] = [];
-
-  // store access codes keyed by competition id
+  hasSearched = false;
   accessCodes: Record<number, string> = {};
 
-  private isValidCode(code?: string) {
+  feedbackMessage: string | null = null;
+  feedbackType: 'success' | 'error' | null = null;
+
+  private isValidCode(code?: string): boolean {
     return /^\d{6}$/.test(String(code ?? '').trim());
   }
 
-  search() {
-    // TODO: Replace with service integration
+  search(): void {
+    this.hasSearched = true;
+    this.feedbackMessage = null;
+    this.feedbackType = null;
+
+    // TODO: sustituir por integración con servicio
     this.results = [
       {
         id: 101,
@@ -63,7 +84,7 @@ export class CompetitionJoinComponent {
         rules_url: null,
         prizes: null,
         banner_url: null,
-        is_public: true
+        is_public: true,
       },
       {
         id: 202,
@@ -96,26 +117,33 @@ export class CompetitionJoinComponent {
         prizes: null,
         banner_url: null,
         is_public: true,
-        is_private: true
+        is_private: true,
       },
     ];
   }
 
-  requestJoin(competition: Competition) {
+  requestJoin(competition: Competition): void {
     if (!competition.is_open) return;
 
+    this.feedbackMessage = null;
+    this.feedbackType = null;
+
     if (competition.is_private) {
-      const code = this.accessCodes[competition.id!];
+      const code = String(this.accessCodes[competition.id!] ?? '').trim();
       if (!this.isValidCode(code)) {
-        alert('Introduce un código de acceso de 6 cifras');
+        this.feedbackType = 'error';
+        this.feedbackMessage = 'Introduce un código de acceso de 6 cifras.';
         return;
       }
-      console.log('Solicitar inscripción privada', competition, 'code:', code);
-      alert(`Solicitud de inscripción enviada a "${competition.name}" con código ${code}`);
+
+      this.joinRequested.emit({ competition, accessCode: code });
+      this.feedbackType = 'success';
+      this.feedbackMessage = `Solicitud enviada a "${competition.name}" con código ${code}.`;
       return;
     }
 
-    console.log('Solicitar inscripción a la competición', competition);
-    alert(`Solicitud de inscripción enviada a "${competition.name}"`);
+    this.joinRequested.emit({ competition });
+    this.feedbackType = 'success';
+    this.feedbackMessage = `Solicitud de inscripción enviada a "${competition.name}".`;
   }
 }

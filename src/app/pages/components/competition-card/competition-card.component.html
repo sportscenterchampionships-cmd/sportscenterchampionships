@@ -1,22 +1,33 @@
-<ng-container *ngIf="competition">
-  <div class="competition-card" [attr.aria-label]="'Editar equipo desde campeonato ' + competition.name" (click)="goToClassification()">
-    <button *ngIf="isCreator" type="button" class="edit-btn" aria-label="Editar competición" (click)="editCompetition($event)">
-      ✏️
-    </button>
-    <div class="image-wrap">
-      <img [src]="competition.image || 'assets/images/sports-center.jpeg'" alt="{{ competition.name }}" />
-      <div class="competition-overlay">
-        <div class="competition-info">
-          <div class="name">{{ competition.name }}</div>
+<article
+  *ngIf="competition"
+  class="competition-card app-card"
+  [attr.aria-label]="'Ver competición ' + competition.name"
+  (click)="goToClassification()"
+>
+  <button
+    *ngIf="isCreator"
+    type="button"
+    class="edit-btn"
+    aria-label="Editar competición"
+    title="Editar competición"
+    (click)="editCompetition($event)"
+  >
+    ✎
+  </button>
+
+  <div class="image-wrap">
+    <img
+      [src]="competition.banner_url || 'assets/images/sports-center.jpeg'"
+      [alt]="'Imagen de ' + competition.name"
+    />
+    <div class="competition-overlay">
+      <div class="competition-info">
+        <div class="name">{{ competition.name }}</div>
+        <div class="meta-row">
+          <span class="meta-tag" *ngIf="competition.status">{{ competition.status }}</span>
+          <span class="meta-tag" *ngIf="competition.start_date">{{ competition.start_date }}</span>
         </div>
       </div>
     </div>
   </div>
-</ng-container>
-<!--
-<ng-template #addTpl>
-  <button class="add-card" type="button" [routerLink]="['/team']" aria-label="Crear o editar equipo">
-    <span class="plus">+</span>
-    <span class="label">Crear</span>
-  </button>
-</ng-template> -->
+</article>

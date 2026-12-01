@@ -1,9 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, EventEmitter, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
-import { Team, Competition } from '../../models/app.interface';
+import { Team } from '../../models/app.interface';
 import { TeamCardComponent } from '../components/team-card/team-card.component';
+
+export interface TeamFilters {
+  name: string;
+  gender: string;
+  level: string;
+  sport: string;
+  center: string;
+}
 
 @Component({
   selector: 'app-team-join',
@@ -13,7 +21,9 @@ import { TeamCardComponent } from '../components/team-card/team-card.component';
   styleUrls: ['team-join.component.css'],
 })
 export class TeamJoinComponent {
-  filters = {
+  @Output() joinRequested = new EventEmitter<Team>();
+
+  filters: TeamFilters = {
     name: '',
     gender: '',
     level: '',
@@ -22,9 +32,14 @@ export class TeamJoinComponent {
   };
 
   results: Team[] = [];
+  hasSearched = false;
+  feedbackMessage: string | null = null;
 
-  search() {
-    // TODO: llamar servicio/endpoint; de momento simulado
+  search(): void {
+    this.hasSearched = true;
+    this.feedbackMessage = null;
+
+    // TODO: sustituir por integración con servicio
     this.results = [
       { id: 1, name: 'Los Pádelistas', sport_id: 3, image: 'assets/images/team-default.png', gender: 'mixed', active: true, created_at: '', updated_at: '' },
       { id: 2, name: 'Futboleros', sport_id: 2, image: 'assets/images/team-default.png', gender: 'male', active: true, created_at: '', updated_at: '' },
@@ -32,9 +47,8 @@ export class TeamJoinComponent {
     ];
   }
 
-  requestJoin(team: Team) {
-    // TODO: enviar solicitud de unión (Supabase/servicio)
-    console.log('Solicitar unión al equipo', team);
-    alert(`Solicitud enviada a "${team.name}"`);
+  requestJoin(team: Team): void {
+    this.joinRequested.emit(team);
+    this.feedbackMessage = `Solicitud enviada al equipo "${team.name}".`;
   }
 }

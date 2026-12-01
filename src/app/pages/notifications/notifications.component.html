@@ -1,11 +1,24 @@
 <section class="notifications-container container py-3">
-  <div class="d-flex align-items-center gap-2 mb-3">
-    <!-- Back button to the left, icon-only -->
-    <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
-    <h2 class="m-0">Notificaciones</h2>
-  </div>
+  <header class="page-top-bar mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
+      <div>
+        <h1 class="h4 fw-bold m-0">Notificaciones</h1>
+        <small class="text-muted">Avisos de partidos, equipos y resultados</small>
+      </div>
+    </div>
 
-  <div *ngIf="notifications.length; else empty">
+    <button
+      *ngIf="notifications.length > 0"
+      type="button"
+      class="btn btn-sm btn-outline-secondary"
+      (click)="clearAll()"
+    >
+      Vaciar
+    </button>
+  </header>
+
+  <div *ngIf="notifications.length > 0; else empty">
     <app-notification
       *ngFor="let n of notifications; trackBy: trackById"
       [notification]="n"
@@ -14,6 +27,11 @@
   </div>
 
   <ng-template #empty>
-    <div class="alert alert-info" role="status">No tienes notificaciones</div>
+    <div class="app-card p-4 text-center" role="status">
+      <p class="fw-semibold mb-1">No tienes notificaciones</p>
+      <small class="text-muted">
+        Aquí verás avisos cuando empiece una liga, entre un compañero o se proponga un resultado.
+      </small>
+    </div>
   </ng-template>
 </section>

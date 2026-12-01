@@ -1,9 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Competition, SportCenter, SportCenterZone } from '../../models/app.interface';
-import { SupabaseService } from '../../services/core/supabase.service';
-import { Router } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
 import { SportCenterComponent } from '../../components/sport-center/sport-center.component';
 
@@ -14,12 +12,9 @@ import { SportCenterComponent } from '../../components/sport-center/sport-center
   templateUrl: './competition-form.component.html',
   styleUrls: ['./competition-form.component.css'],
 })
-export class CompetitionFormComponent {
+export class CompetitionFormComponent implements OnInit {
+  @Output() saved = new EventEmitter<Competition>();
 
-  supabase = inject(SupabaseService)
-  private router = inject(Router);
-
-  // Form state
   competition: Competition = {
     sport_id: null,
     name: '',
@@ -31,8 +26,6 @@ export class CompetitionFormComponent {
     max_players_per_team: null,
     start_date: null,
     end_date: null,
-    // registration_open_at: null,
-    // registration_close_at: null,
     location: null,
     timezone: 'Europe/Madrid',
     organizer_name: '',
@@ -58,17 +51,16 @@ export class CompetitionFormComponent {
 
   saving = false;
   error: string | null = null;
-  success: boolean = false;
+  success = false;
 
   selectedCenter?: SportCenter;
   selectedZone?: SportCenterZone | null;
 
-  ngOnInit() {
-    // If navigated with router state containing a competition, prefill the form
-    const state = this.router.getCurrentNavigation()?.extras?.state as { competition?: any } | undefined;
+  ngOnInit(): void {
+    const state = history.state as { competition?: Partial<Competition> } | undefined;
     const comp = state?.competition;
+
     if (comp) {
-      // Map basic card fields to the form model where applicable
       this.competition = {
         ...this.competition,
         id: comp.id,
@@ -80,33 +72,32 @@ export class CompetitionFormComponent {
         location: comp.location ?? null,
         is_open: comp.is_open ?? true,
         is_private: comp.is_private ?? false,
+        access_code: comp.access_code ?? null,
       };
     }
   }
 
-  onCenterZoneSelected(sel: { center: SportCenter; zone: SportCenterZone | null }) {
+  onCenterZoneSelected(sel: { center: SportCenter; zone: SportCenterZone | null }): void {
     this.selectedCenter = sel.center;
     this.selectedZone = sel.zone;
-    // Guardamos en "location" el id de la zona si existe; en su defecto, el id del centro
-    this.competition.location = (sel.zone?.id ?? sel.center.id) ?? null;
+    this.competition.location = sel.zone?.id ?? sel.center.id ?? null;
   }
 
-  // Save competition (create or update)
-  async save() {
+  async save(): Promise<void> {
     this.error = null;
     this.success = false;
     this.saving = true;
-    try {
-      const supabase = this.supabase.client;
-      const payload = { ...this.competition } as any;
 
-      // If not private, clear any code
-      if (!payload.is_private) {
-        payload.access_code = null;
+    try {
+      const payload: Competition = { ...this.competition };
+
+      if (!payload.name || !payload.name.trim()) {
+        throw new Error('Indica el nombre de la competición');
       }
 
-      // Validate private code: exactly 6 digits
-      if (payload.is_private) {
+      if (!payload.is_private) {
+        payload.access_code = null;
+      } else {
         const code = String(payload.access_code ?? '').trim();
         if (!/^\d{6}$/.test(code)) {
           throw new Error('Introduce un código de acceso de 6 cifras');
@@ -114,30 +105,17 @@ export class CompetitionFormComponent {
         payload.access_code = code;
       }
 
-      // Convert empty strings to null for optional fields
-      Object.keys(payload).forEach((k) => {
-        if (payload[k] === '') payload[k] = null;
+      (Object.keys(payload) as Array<keyof Competition>).forEach((key) => {
+        if (payload[key] === '') {
+          (payload[key] as unknown) = null;
+        }
       });
 
-      if (this.competition.id) {
-        const { error } = await supabase
-          .from('competitions')
-          .update(payload)
-          .eq('id', this.competition.id);
-        if (error) throw error;
-      } else {
-        const { data, error } = await supabase
-          .from('competitions')
-          .insert(payload)
-          .select()
-          .single();
-        if (error) throw error;
-        this.competition.id = data.id;
-      }
-
+      this.competition = payload;
+      this.saved.emit(payload);
       this.success = true;
-    } catch (e: any) {
-      this.error = e?.message || 'Error al guardar';
+    } catch (e: unknown) {
+      this.error = e instanceof Error ? e.message : 'Error al guardar';
     } finally {
       this.saving = false;
     }

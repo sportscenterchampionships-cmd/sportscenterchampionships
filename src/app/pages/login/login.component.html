@@ -1,62 +1,59 @@
 <div class="login-container">
-  <div class="login-card shadow">
+  <div class="login-card app-card p-4">
+    <div class="text-center mb-4">
+      <h1 class="h4 fw-bold mb-1">Iniciar sesión</h1>
+      <p class="small text-muted m-0">Accede a tus equipos, ligas y partidos</p>
+    </div>
 
-    <h2 class="mb-4 text-center">Iniciar sesión</h2>
-
-    <!-- ERROR -->
-    <div *ngIf="error" class="alert alert-danger">
+    <div *ngIf="error" class="alert alert-danger py-2 px-3 small" role="alert">
       {{ error }}
     </div>
 
-    <!-- EMAIL -->
-    <div class="mb-3">
-      <label class="form-label">Email</label>
-      <input
-        type="email"
-        class="form-control"
-        [(ngModel)]="email"
-        placeholder="tu@email.com"
-      />
-    </div>
+    <form (ngSubmit)="loginWithEmail()">
+      <div class="mb-3">
+        <label class="form-label" for="loginEmail">Email</label>
+        <input
+          id="loginEmail"
+          type="email"
+          class="form-control"
+          [(ngModel)]="email"
+          name="email"
+          autocomplete="email"
+          placeholder="tu@email.com"
+        />
+      </div>
 
-    <!-- PASSWORD -->
-    <div class="mb-3">
-      <label class="form-label">Contraseña</label>
-      <input
-        type="password"
-        class="form-control"
-        [(ngModel)]="password"
-        placeholder="••••••••"
-      />
-    </div>
+      <div class="mb-3">
+        <label class="form-label" for="loginPassword">Contraseña</label>
+        <input
+          id="loginPassword"
+          type="password"
+          class="form-control"
+          [(ngModel)]="password"
+          name="password"
+          autocomplete="current-password"
+          placeholder="••••••••"
+        />
+      </div>
 
-    <!-- LOGIN -->
-    <button
-      class="btn btn-primary w-100 mb-3"
-      (click)="loginWithEmail()"
-      [disabled]="loading"
-    >
-      Entrar
-    </button>
+      <button
+        type="submit"
+        class="btn btn-primary w-100 py-2 fw-semibold"
+        [disabled]="loading"
+      >
+        {{ loading ? 'Entrando...' : 'Entrar' }}
+      </button>
+    </form>
 
-    <div class="separator">o</div>
-
-    <!-- GOOGLE -->
-    <!-- <button
-      class="btn btn-outline-dark w-100 mb-3 d-flex align-items-center justify-content-center gap-2"
-      (click)="loginWithGoogle()"
-    >
-      <img src="assets/icons/google-icon.svg" width="18" />
-      Entrar con Google
-    </button> -->
-
-    <!-- REGISTER -->
-    <p class="text-center mt-3">
+    <p class="text-center small text-muted mt-4 mb-0">
       ¿No tienes cuenta?
-      <a class="register-link" (click)="goToOnboarding()">
+      <button
+        type="button"
+        class="btn btn-link p-0 align-baseline register-link"
+        (click)="goToOnboarding()"
+      >
         Darse de alta
-      </a>
+      </button>
     </p>
-
   </div>
 </div>

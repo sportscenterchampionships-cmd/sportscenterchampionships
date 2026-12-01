@@ -12,7 +12,7 @@ import { SportCard } from '../../../models/app.interface';
 })
 export class SportsSelectorComponent implements OnInit {
   @Input() initialSports: SportCard[] | null = null;
-  @Input() showLevel: boolean = false;
+  @Input() showLevel = false;
   @Output() sportsSelected = new EventEmitter<SportCard[]>();
 
   sports: SportCard[] = [
@@ -56,7 +56,6 @@ export class SportsSelectorComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.initialSports && this.initialSports.length) {
-      // Merge initial config
       const map = new Map(this.initialSports.map((s) => [s.key, s] as const));
       this.sports = this.sports.map((s) => {
         const init = map.get(s.key);
@@ -66,14 +65,20 @@ export class SportsSelectorComponent implements OnInit {
     }
   }
 
-  toggleSport(sport: SportCard) {
+  toggleSport(sport: SportCard): void {
     if (sport.disabled) return;
     sport.selected = !sport.selected;
-    if (!sport.selected) sport.level = '';
+    if (!sport.selected) {
+      sport.level = '';
+    }
     this.emitSelected();
   }
 
-  private emitSelected() {
+  onLevelChange(): void {
+    this.emitSelected();
+  }
+
+  private emitSelected(): void {
     const selected = this.sports.filter((s) => s.selected);
     this.sportsSelected.emit(selected);
   }

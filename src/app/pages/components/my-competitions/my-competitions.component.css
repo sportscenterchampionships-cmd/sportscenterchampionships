@@ -1,81 +1,68 @@
-/* NEXT COMPETITIONS - horizontal scroll */
-.my-competition-section {
-  margin-top: 0.5rem;
-}
-
 .my-competition-scroll {
   display: flex;
-  gap: 1rem;
+  gap: 0.85rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding-bottom: 0.35rem;
+  scrollbar-width: none;
 }
 
 .my-competition-scroll::-webkit-scrollbar {
   display: none;
 }
 
-/* Make each competition card a flex item and snap */
 .my-competition-scroll app-competition-card {
-  flex: 0 0 70%;
-  max-width: 70%;
+  flex: 0 0 76%;
+  max-width: 76%;
   scroll-snap-align: start;
 }
 
-/* .action-btn{
-  width: 25px;
-  height: 25px;
-} */
-
-.button-icon{
-  width: 24px;
-  height: 24px;
+@media (min-width: 768px) {
+  .my-competition-scroll app-competition-card {
+    flex: 0 0 260px;
+    max-width: 260px;
+  }
 }
 
-/* Header: title left, actions right */
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.5rem;
+  gap: 0.5rem;
 }
 
-/* Action buttons container spacing */
-.section-header .actions,
-.section-header .d-flex {
+.actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-/* Pretty button styling */
+.button-icon {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
 .action-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.4rem;
-  border: 1px solid rgba(0,0,0,0.1);
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
   cursor: pointer;
-  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.06s ease;
+  transition: background 0.15s ease, transform 0.06s ease;
 }
 
 .action-btn:hover {
-  background: #f7f7f7;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  background: var(--bg-subtle);
 }
 
 .action-btn:active {
   transform: translateY(1px);
 }
-
-/* Desktop: allow cards to size naturally */
-@media (min-width: 770px) {
-  .my-competition-scroll app-competition-card {
-    /* flex: 0 0 auto; */
-    max-width: 260px;
-  }
-}
-
-

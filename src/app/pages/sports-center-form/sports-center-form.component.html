@@ -1,10 +1,16 @@
-<div class="center-page">
-  <div class="container py-5">
-    <app-back-button label="Volver"></app-back-button>
+<section class="center-page py-3">
+  <div class="container">
+    <header class="page-top-bar mb-3">
+      <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
+      <div>
+        <h1 class="h4 fw-bold m-0">Añadir centro deportivo</h1>
+        <small class="text-muted">Registra un club o instalación para partidos</small>
+      </div>
+    </header>
+
     <div class="row justify-content-center">
       <div class="col-12 col-md-9 col-lg-6">
-        <div class="card shadow-lg center-card">
-          <!-- Imagen superior -->
+        <div class="app-card center-card">
           <div class="card-image">
             <img
               src="assets/images/sports-center.jpeg"
@@ -12,21 +18,23 @@
             />
           </div>
 
-          <div class="card-body p-4">
-            <div class="d-flex align-items-center gap-2 justify-content-center mb-2">
-              <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
-              <h2 class="fw-bold m-0">Añadir centro deportivo</h2>
-            </div>
-
-            <p class="text-muted text-center mb-4">
-              Introduce los datos básicos o pega el enlace de Google Maps
+          <div class="card-body p-3 p-md-4">
+            <p class="text-muted small mb-3">
+              Introduce los datos básicos o pega el enlace de Google Maps.
             </p>
 
+            <div *ngIf="errorMessage" class="alert alert-danger py-2 px-3 small" role="alert">
+              {{ errorMessage }}
+            </div>
+            <div *ngIf="savedMessage" class="alert alert-success py-2 px-3 small" role="status">
+              {{ savedMessage }}
+            </div>
+
             <form (ngSubmit)="submit()" #form="ngForm">
-              <!-- Nombre -->
               <div class="mb-3">
-                <label class="form-label">Nombre del centro *</label>
+                <label class="form-label" for="centerName">Nombre del centro *</label>
                 <input
+                  id="centerName"
                   type="text"
                   class="form-control"
                   name="name"
@@ -36,12 +44,10 @@
                 />
               </div>
 
-              <!-- Google Maps -->
               <div class="mb-3">
-                <label class="form-label">
-                  Enlace de Google Maps
-                </label>
+                <label class="form-label" for="centerMapsUrl">Enlace de Google Maps</label>
                 <input
+                  id="centerMapsUrl"
                   type="url"
                   class="form-control"
                   name="google_maps_url"
@@ -49,14 +55,14 @@
                   placeholder="https://maps.google.com/..."
                 />
                 <small class="text-muted">
-                  Puedes copiarlo directamente desde Google Maps
+                  Puedes copiarlo directamente desde Google Maps.
                 </small>
               </div>
 
-              <!-- Dirección -->
               <div class="mb-3">
-                <label class="form-label">Dirección</label>
+                <label class="form-label" for="centerAddress">Dirección</label>
                 <input
+                  id="centerAddress"
                   type="text"
                   class="form-control"
                   name="address"
@@ -65,10 +71,10 @@
                 />
               </div>
 
-              <!-- Ciudad -->
               <div class="mb-3">
-                <label class="form-label">Ciudad</label>
+                <label class="form-label" for="centerCity">Ciudad</label>
                 <input
+                  id="centerCity"
                   type="text"
                   class="form-control"
                   name="city"
@@ -77,10 +83,10 @@
                 />
               </div>
 
-              <!-- Teléfono -->
               <div class="mb-3">
-                <label class="form-label">Teléfono</label>
+                <label class="form-label" for="centerPhone">Teléfono</label>
                 <input
+                  id="centerPhone"
                   type="tel"
                   class="form-control"
                   name="phone"
@@ -89,10 +95,10 @@
                 />
               </div>
 
-              <!-- Web -->
               <div class="mb-4">
-                <label class="form-label">Página web</label>
+                <label class="form-label" for="centerWebsite">Página web</label>
                 <input
+                  id="centerWebsite"
                   type="url"
                   class="form-control"
                   name="website"
@@ -102,10 +108,11 @@
               </div>
 
               <button
+                type="submit"
                 class="btn btn-primary w-100 py-2 fw-semibold"
-                [disabled]="!form.valid"
+                [disabled]="!form.valid || saving"
               >
-                Guardar centro deportivo
+                {{ saving ? 'Guardando...' : 'Guardar centro deportivo' }}
               </button>
             </form>
           </div>
@@ -113,4 +120,4 @@
       </div>
     </div>
   </div>
-</div>
+</section>

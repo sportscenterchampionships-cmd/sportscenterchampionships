@@ -1,103 +1,82 @@
-/* MY TEAMS - horizontal scroll */
-.my-teams-section {
-  margin-top: 0.5rem;
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.button-icon {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.06s ease;
+}
+
+.action-btn:hover {
+  background: var(--bg-subtle);
+}
+
+.action-btn:active {
+  transform: translateY(1px);
 }
 
 .my-teams-scroll {
   display: flex;
-  gap: 1rem;
+  gap: 0.85rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding-bottom: 0.35rem;
+  scrollbar-width: none;
 }
 
 .my-teams-scroll::-webkit-scrollbar {
   display: none;
 }
 
-/* Make each team card a flex item and snap */
 .my-teams-scroll app-team-card {
-  flex: 0 0 70%;
-  max-width: 70%;
+  flex: 0 0 76%;
+  max-width: 76%;
   scroll-snap-align: start;
 }
 
-/* Empty state card matches team card size */
-.my-teams-scroll .empty-card {
-  flex: 0 0 70%;
-  max-width: 70%;
-  scroll-snap-align: start;
+@media (min-width: 768px) {
+  .my-teams-scroll {
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 1.1rem;
+  }
+
+  .my-teams-scroll app-team-card {
+    flex: 0 0 240px;
+    max-width: 240px;
+  }
 }
 
-.empty-card-body {
-  width: 100%;
-  border: 1px dashed rgba(0,0,0,0.2);
-  border-radius: 12px;
-  padding: 1rem;
-  background: #fafafa;
+.empty-card {
+  max-width: 420px;
 }
 
 .empty-info {
-  color: #555;
-}
-
-/* Desktop: allow cards to size naturally */
-@media (min-width: 770px) {
-  .my-teams-scroll app-team-card {
-    flex: 0 0 auto;
-    max-width: none;
-  }
-
-  .my-teams-scroll .empty-card {
-    flex: 0 0 auto;
-    max-width: none;
-  }
-}
-
-/* .action-btn{
-  width: 25px;
-  height: 25px;
-} */
-
-.button-icon{
-  width: 24px;
-  height: 24px;
-}
-
-/* Header: title left, actions right */
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.5rem;
-}
-
-/* Action buttons container spacing */
-.section-header .actions,
-.section-header .d-flex {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* Pretty button styling */
-.action-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.4rem;
-  border: 1px solid rgba(0,0,0,0.1);
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-  cursor: pointer;
-  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.06s ease;
-}
-
-.action-btn:hover {
-  background: #f7f7f7;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
-}
-
-.action-btn:active {
-  transform: translateY(1px);
+  color: var(--text-main);
 }

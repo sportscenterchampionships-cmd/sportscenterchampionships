@@ -1,52 +1,51 @@
-/* Card container */
 .competition-card {
-  flex: 0 0 100%;
-  max-width: 100%;
-  border-radius: 14px;
-  overflow: hidden;
   position: relative;
-  scroll-snap-align: start;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 0;
-  padding: 0; /* remove inner padding to match game-card */
-  background: #ffffff;
+  width: 100%;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .competition-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+  box-shadow: var(--shadow-float);
 }
 
-/* Image wrapper keeps aspect ratio */
+.competition-card:active {
+  transform: scale(0.99);
+}
+
+.edit-btn {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(24, 32, 44, 0.72);
+  color: #ffffff;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
 .image-wrap {
   position: relative;
   width: 100%;
-  height: 160px; /* match game-card image height */
-  padding-top: 0; /* disable 16:9 ratio */
+  height: 152px;
   overflow: hidden;
-  border-radius: 0; /* outer radius already applied */
-  background: #f3f4f6;
+  background: var(--bg-subtle);
 }
 
 .image-wrap img {
-  position: absolute;
-  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-/* Name/title */
-.name {
-  font-size: .95rem;
-  font-weight: 600;
-  color: white;
-  text-align: left;
-  padding: 0.75rem;
-  text-shadow: 1px 0 0 #000, -1px 0 0 #000, 0 1px 0 #000, 0 -1px 0 #000,
-               1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  display: block;
 }
 
 .competition-overlay {
@@ -54,29 +53,41 @@
   inset: 0;
   background: linear-gradient(
     to top,
-    rgba(0, 0, 0, 0.7),
-    rgba(0, 0, 0, 0.15)
+    rgba(24, 32, 44, 0.82) 0%,
+    rgba(24, 32, 44, 0.2) 55%,
+    rgba(24, 32, 44, 0.05) 100%
   );
   display: flex;
   align-items: flex-end;
 }
 
 .competition-info {
-  padding: 0.75rem;
-  color: #fff;
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  color: #ffffff;
 }
 
-@media (min-width: 1024px) {
-  .competition-card {
-    flex: 0 0 auto;
-    max-width: none;
-  }
+.name {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-@media (min-width: 768px) {
-  .competition-card {
-    flex: 0 0 auto;
-    max-width: none;
-  }
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
 }
 
+.meta-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}

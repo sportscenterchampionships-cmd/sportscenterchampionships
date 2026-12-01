@@ -5,40 +5,41 @@
   <div class="hero-overlay"></div>
 
   <div class="container hero-content">
-    <h1 class="display-5 fw-bold text-white">
+    <h1 class="fw-bold text-white mb-1">
       Sportify Championships
     </h1>
-    <p class="text-white-50 mt-2">
+    <p class="text-white mb-0 hero-subtitle">
       Crea, gestiona y compite en ligas de tu deporte favorito
     </p>
   </div>
 </section>
 
-
 <!-- MY GAMES SECTION -->
 <app-my-games></app-my-games>
 
-
 <!-- SPORTS SECTION -->
-<section class="sports-section">
+<section class="sports-section py-4">
   <div class="container">
-    <h2 class="fw-bold mb-4">Deportes</h2>
-    <div class="row g-4">
-      <div
-        class="col-12 col-sm-6 col-lg-4 col-xl-3"
+    <div class="d-flex align-items-baseline justify-content-between mb-3">
+      <h2 class="fw-bold mb-0">Deportes</h2>
+      <small class="text-muted">Elige tu modalidad</small>
+    </div>
+
+    <div class="sports-grid">
+      <article
         *ngFor="let sport of sports"
+        class="sport-card app-card"
+        (click)="onSelectSport(sport)"
       >
-        <div class="sport-card shadow-sm h-100">
-          <div
-            class="sport-image"
-            [style.backgroundImage]="'url(' + sport.image + ')'"
-          ></div>
-          <div class="sport-body" [ngClass]="sport.color">
-            <h5 class="text-white fw-bold mb-1">{{ sport.name }}</h5>
-            <small class="text-white-50">{{ sport.nextEvent }}</small>
-          </div>
+        <div
+          class="sport-image"
+          [style.backgroundImage]="'url(' + sport.image + ')'"
+        ></div>
+        <div class="sport-body" [ngClass]="sport.colorClass">
+          <h3 class="sport-title fw-bold mb-1">{{ sport.name }}</h3>
+          <span class="sport-meta">{{ sport.nextEventLabel }}</span>
         </div>
-      </div>
+      </article>
     </div>
   </div>
 </section>
@@ -46,20 +47,11 @@
 <!-- HOW IT WORKS SECTION -->
 <section class="how-it-works-section">
   <div class="container">
-    <h2 class="fw-bold mb-3">Cómo funciona</h2>
+    <h2 class="fw-bold mb-1">Cómo funciona</h2>
     <p class="text-muted mb-3">⚡ Reglas rápidas</p>
-    <ul class="list-unstyled rules-list">
-      <li>Todos los jugadores deben crear un usuario.</li>
-      <li>Las ligas se juegan por equipos, no por jugadores.</li>
-      <li>Puedes crear o unirte a equipos y ligas, tantas como desees.</li>
-      <li>Al iniciarse una liga, se genera el calendario automáticamente.</li>
-      <li>Se juega una jornada por semana (o más si hay acuerdo).</li>
-      <li>Los equipos definen su disponibilidad.</li>
-      <li>El equipo local organiza el partido y busca pista.</li>
-      <li>La reserva de pista se hace fuera de la app de Sportify.</li>
-      <li>Tras el partido, se introduce el resultado.</li>
-      <li>La clasificación se actualiza automáticamente.</li>
-      <li>Al finalizar la liga, se puede reiniciar o crear una nueva.</li>
+
+    <ul class="rules-list">
+      <li *ngFor="let rule of rules">{{ rule }}</li>
     </ul>
   </div>
 </section>
@@ -67,10 +59,9 @@
 <!-- FEATURES -->
 <section class="features-section">
   <div class="container">
-    <div class="row g-4 text-center">
-
+    <div class="row g-3 text-center">
       <div class="col-12 col-md-4">
-        <div class="feature-item">
+        <div class="feature-item app-card">
           <div class="feature-icon icon-league">🏆</div>
           <h5>Crea y compite</h5>
           <p>Crea y apúntate a ligas de tu deporte favorito</p>
@@ -78,7 +69,7 @@
       </div>
 
       <div class="col-12 col-md-4">
-        <div class="feature-item">
+        <div class="feature-item app-card">
           <div class="feature-icon icon-notify">🔔</div>
           <h5>Notificaciones</h5>
           <p>Recibe avisos de partidos, resultados y cambios</p>
@@ -86,17 +77,15 @@
       </div>
 
       <div class="col-12 col-md-4">
-        <div class="feature-item">
+        <div class="feature-item app-card">
           <div class="feature-icon icon-free">🎉</div>
           <h5>100% gratis</h5>
           <p>Sin costes ocultos, ahora y siempre</p>
         </div>
       </div>
-
     </div>
   </div>
 </section>
-
 
 <!-- FOOTER -->
 <app-footer></app-footer>

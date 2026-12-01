@@ -1,24 +1,135 @@
+:root {
+  /* Paleta base y superficies */
+  --bg-app: #f4f6f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8f9fa;
+  --text-main: #18202c;
+  --text-muted: #5f6b7a;
+  --border-subtle: #e5e9f0;
 
-/* Pádel */
+  /* Colores de marca y deportes */
+  --brand-primary: #18202c;
+  --brand-accent: #2563eb;
+  --sport-padel: #7fa9c4;
+  --sport-tenis: #c97a5a;
+  --sport-baloncesto: #f2b36d;
+  --sport-futbol: #8fbf9f;
+
+  /* Estados */
+  --status-success-bg: #e8f5e9;
+  --status-success-text: #1e6b34;
+  --status-warning-bg: #fff4e5;
+  --status-warning-text: #8a4b08;
+  --status-info-bg: #e8f1fd;
+  --status-info-text: #1d4ed8;
+
+  /* Geometría y elevación */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --shadow-card: 0 6px 20px rgba(24, 32, 44, 0.06);
+  --shadow-float: 0 12px 28px rgba(24, 32, 44, 0.14);
+
+  /* Layout móvil / PWA */
+  --header-height: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-app);
+  color: var(--text-main);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Clases utilitarias por deporte */
 .color-padel {
-  background-color: #7fa9c4;
+  background-color: var(--sport-padel);
   color: #ffffff;
 }
 
-/* Fútbol */
-.color-futbol {
-  background-color: #8fbf9f;
-  color: #ffffff;
-}
-
-/* Baloncesto */
-.color-baloncesto {
-  background-color: #f2b36d;
-  color: #ffffff;
-}
-
-/* Tenis (tierra batida) */
 .color-tenis {
-  background-color: #c97a5a;
+  background-color: var(--sport-tenis);
   color: #ffffff;
+}
+
+.color-baloncesto {
+  background-color: var(--sport-baloncesto);
+  color: #ffffff;
+}
+
+.color-futbol {
+  background-color: var(--sport-futbol);
+  color: #ffffff;
+}
+
+/* Tarjetas base unificadas */
+.app-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* Badges de estado */
+.badge-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.badge-completed {
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+}
+
+.badge-scheduled {
+  background: var(--status-info-bg);
+  color: var(--status-info-text);
+}
+
+.badge-pending {
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
+}
+
+/* Carrusel / fila horizontal táctil en móvil */
+.mobile-scroll-row {
+  display: flex;
+  gap: 0.85rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 0.5rem;
+  scrollbar-width: none;
+}
+
+.mobile-scroll-row::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-scroll-row > * {
+  scroll-snap-align: start;
+  flex: 0 0 82%;
+}
+
+@media (min-width: 768px) {
+  .mobile-scroll-row > * {
+    flex: 0 0 320px;
+  }
 }

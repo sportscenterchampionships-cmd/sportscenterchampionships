@@ -1,38 +1,62 @@
-<div class="availability-card">
-  <h5>Disponibilidad horaria</h5>
+<section class="availability-card app-card p-3 p-md-4">
+  <div class="mb-3">
+    <h2 class="h6 fw-bold mb-1">Disponibilidad horaria</h2>
+    <small class="text-muted">Indica los días y franjas habituales del equipo para facilitar los partidos.</small>
+  </div>
 
   <div class="day-card" *ngFor="let day of days">
-    <!-- Cabecera día -->
     <div class="day-header">
       <span class="day-name">{{ day.label }}</span>
 
-      <label class="switch">
-        <input type="checkbox" [(ngModel)]="day.enabled" />
+      <label class="switch" [attr.aria-label]="'Activar ' + day.label">
+        <input
+          type="checkbox"
+          [(ngModel)]="day.enabled"
+          (ngModelChange)="onChange()"
+          [name]="'enabled-' + day.key"
+        />
         <span class="slider"></span>
       </label>
     </div>
 
-    <!-- Horarios -->
     <div class="day-times" *ngIf="day.enabled">
-      <!-- Mañana -->
       <div class="time-block">
         <span class="block-label">Mañana</span>
         <div class="time-row">
-          <input type="time" [(ngModel)]="day.morning.start" />
-          <span>–</span>
-          <input type="time" [(ngModel)]="day.morning.end" />
+          <input
+            type="time"
+            [(ngModel)]="day.morning.start"
+            (ngModelChange)="onChange()"
+            [name]="'m-start-' + day.key"
+          />
+          <span class="sep">–</span>
+          <input
+            type="time"
+            [(ngModel)]="day.morning.end"
+            (ngModelChange)="onChange()"
+            [name]="'m-end-' + day.key"
+          />
         </div>
       </div>
 
-      <!-- Tarde -->
       <div class="time-block">
         <span class="block-label">Tarde</span>
         <div class="time-row">
-          <input type="time" [(ngModel)]="day.afternoon.start" />
-          <span>–</span>
-          <input type="time" [(ngModel)]="day.afternoon.end" />
+          <input
+            type="time"
+            [(ngModel)]="day.afternoon.start"
+            (ngModelChange)="onChange()"
+            [name]="'a-start-' + day.key"
+          />
+          <span class="sep">–</span>
+          <input
+            type="time"
+            [(ngModel)]="day.afternoon.end"
+            (ngModelChange)="onChange()"
+            [name]="'a-end-' + day.key"
+          />
         </div>
       </div>
     </div>
   </div>
-</div>
+</section>

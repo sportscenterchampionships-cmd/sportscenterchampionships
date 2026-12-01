@@ -1,129 +1,238 @@
-<div class="competition-page">
-  <div class="container py-4">
-    <div class="d-flex align-items-center gap-2 mb-2">
+<section class="competition-page py-3">
+  <div class="container">
+    <header class="page-top-bar mb-3">
       <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
-      <h2 class="m-0">Competición</h2>
-    </div>
+      <div>
+        <h1 class="h4 fw-bold m-0">Competición</h1>
+        <small class="text-muted">Alta y edición de liga o torneo</small>
+      </div>
+    </header>
+
     <div class="row justify-content-center">
       <div class="col-12 col-md-10 col-lg-8">
-        <div class="card competition-card shadow-lg">
+        <div class="app-card competition-card">
           <div class="competition-header">
-            <p>Alta y edición de competición</p>
+            <h2 class="h6 fw-bold m-0">Configuración de la competición</h2>
+            <p class="m-0">Define formato, reglas, fechas y centro deportivo</p>
           </div>
 
-          <div class="card-body p-4">
+          <div class="card-body p-3 p-md-4">
             <!-- Banner -->
             <section class="form-section text-center">
               <div class="banner-wrapper">
-                <img src="assets/images/sports-center.jpeg" alt="Banner" class="banner-img" />
-                <button class="edit-banner-btn" title="Cambiar banner">✎</button>
+                <img
+                  [src]="competition.banner_url || 'assets/images/sports-center.jpeg'"
+                  alt="Banner de la competición"
+                  class="banner-img"
+                />
+                <button
+                  type="button"
+                  class="edit-banner-btn"
+                  title="Cambiar banner"
+                  aria-label="Cambiar banner"
+                >
+                  ✎
+                </button>
               </div>
-              <small class="text-muted d-block mt-2">Cambiar imagen/banner</small>
+              <small class="text-muted d-block mt-2">Imagen / banner de portada</small>
             </section>
 
             <!-- Datos básicos -->
             <section class="form-section">
-              <h5>Datos básicos</h5>
+              <h3 class="section-title">Datos básicos</h3>
               <div class="row g-3">
                 <div class="col-12">
-                  <input class="form-control" placeholder="Nombre de la competición" [(ngModel)]="competition.name" name="name" />
+                  <label class="form-label" for="compName">Nombre de la competición</label>
+                  <input
+                    id="compName"
+                    class="form-control"
+                    placeholder="Ej. Liga de Pádel Otoño"
+                    [(ngModel)]="competition.name"
+                    name="name"
+                  />
                 </div>
-                <div class="col-12 col-md-6">
-                  <select class="form-select" [(ngModel)]="competition.sport_id" name="sport_id">
-                    <option [ngValue]="null">Deporte</option>
+
+                <div class="col-12 col-sm-6">
+                  <label class="form-label" for="compSport">Deporte</label>
+                  <select id="compSport" class="form-select" [(ngModel)]="competition.sport_id" name="sport_id">
+                    <option [ngValue]="null">Selecciona un deporte</option>
                     <option [ngValue]="1">Pádel</option>
                     <option [ngValue]="2">Tenis</option>
                     <option [ngValue]="3">Fútbol</option>
-                    <option [ngValue]="4">Basket</option>
+                    <option [ngValue]="4">Baloncesto</option>
                   </select>
                 </div>
-                <div class="col-12 col-md-6">
-                  <select class="form-select" [(ngModel)]="competition.type" name="type">
-                    <option [ngValue]="null">Tipo</option>
+
+                <div class="col-12 col-sm-6">
+                  <label class="form-label" for="compType">Tipo</label>
+                  <select id="compType" class="form-select" [(ngModel)]="competition.type" name="type">
+                    <option [ngValue]="null">Selecciona formato</option>
                     <option [ngValue]="1">Liga</option>
                     <option [ngValue]="2">Torneo</option>
                   </select>
                 </div>
-                <div class="col-12 col-md-6">
-                  <select class="form-select" [(ngModel)]="competition.level" name="level">
-                    <option [ngValue]="null">Nivel</option>
+
+                <div class="col-12 col-sm-6">
+                  <label class="form-label" for="compLevel">Nivel</label>
+                  <select id="compLevel" class="form-select" [(ngModel)]="competition.level" name="level">
+                    <option [ngValue]="null">Selecciona nivel</option>
                     <option [ngValue]="1">Principiante</option>
                     <option [ngValue]="2">Intermedio</option>
                     <option [ngValue]="3">Avanzado</option>
                     <option [ngValue]="4">Competición</option>
                   </select>
                 </div>
-                <div class="col-12 col-md-6">
-                  <select class="form-select" [(ngModel)]="competition.status" name="status">
+
+                <div class="col-12 col-sm-6">
+                  <label class="form-label" for="compStatus">Estado</label>
+                  <select id="compStatus" class="form-select" [(ngModel)]="competition.status" name="status">
                     <option value="en_espera">En espera</option>
                     <option value="iniciada">Iniciada</option>
                     <option value="finalizada">Finalizada</option>
                   </select>
                 </div>
-                <div class="col-12 d-flex gap-3 flex-wrap mt-1">
+
+                <div class="col-12 d-flex flex-column gap-2 pt-1">
                   <label class="form-check form-switch m-0">
-                    <input class="form-check-input" type="checkbox" [(ngModel)]="competition.is_open" name="is_open" />
-                    <span class="ms-2">Inscripción abierta (pública)</span>
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      [(ngModel)]="competition.is_open"
+                      name="is_open"
+                    />
+                    <span class="ms-2">Inscripción abierta</span>
                   </label>
+
                   <label class="form-check form-switch m-0">
-                    <input class="form-check-input" type="checkbox" [(ngModel)]="competition.back_to_back" name="back_to_back" />
-                    <span class="ms-2">Ida y vuelta</span>
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      [(ngModel)]="competition.back_to_back"
+                      name="back_to_back"
+                    />
+                    <span class="ms-2">Partidos de ida y vuelta</span>
                   </label>
+
                   <label class="form-check form-switch m-0">
-                    <input class="form-check-input" type="checkbox" [(ngModel)]="competition.is_private" name="is_private" />
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      [(ngModel)]="competition.is_private"
+                      name="is_private"
+                    />
                     <span class="ms-2">Competición privada (requiere código)</span>
                   </label>
                 </div>
+
                 <div class="col-12" *ngIf="competition.is_private">
-                  <input class="form-control" placeholder="Código de acceso (6 cifras)" [(ngModel)]="competition.access_code" name="access_code" maxlength="6" inputmode="numeric" pattern="\\d{6}" />
-                  <small class="text-muted">Introduce exactamente 6 cifras.</small>
+                  <label class="form-label" for="compAccessCode">Código de acceso</label>
+                  <input
+                    id="compAccessCode"
+                    class="form-control"
+                    placeholder="Código de 6 cifras"
+                    [(ngModel)]="competition.access_code"
+                    name="access_code"
+                    maxlength="6"
+                    inputmode="numeric"
+                    pattern="\d{6}"
+                  />
+                  <small class="text-muted">Introduce exactamente 6 cifras numéricas.</small>
                 </div>
               </div>
             </section>
 
             <!-- Equipos -->
             <section class="form-section">
-              <h5>Equipos</h5>
+              <h3 class="section-title">Equipos y jugadores</h3>
               <div class="row g-3">
-                <div class="col-6"><input type="number" min="2" class="form-control" placeholder="Mín. equipos" [(ngModel)]="competition.min_teams" name="min_teams" /></div>
-                <div class="col-6"><input type="number" min="2" class="form-control" placeholder="Máx. equipos" [(ngModel)]="competition.max_teams" name="max_teams" /></div>
-                <div class="col-6"><input type="number" min="1" class="form-control" placeholder="Mín. jugadores por equipo" [(ngModel)]="competition.min_players_per_team" name="min_players_per_team" /></div>
-                <div class="col-6"><input type="number" min="1" class="form-control" placeholder="Máx. jugadores por equipo" [(ngModel)]="competition.max_players_per_team" name="max_players_per_team" /></div>
+                <div class="col-6">
+                  <label class="form-label" for="minTeams">Mín. equipos</label>
+                  <input
+                    id="minTeams"
+                    type="number"
+                    min="2"
+                    class="form-control"
+                    [(ngModel)]="competition.min_teams"
+                    name="min_teams"
+                  />
+                </div>
+                <div class="col-6">
+                  <label class="form-label" for="maxTeams">Máx. equipos</label>
+                  <input
+                    id="maxTeams"
+                    type="number"
+                    min="2"
+                    class="form-control"
+                    [(ngModel)]="competition.max_teams"
+                    name="max_teams"
+                  />
+                </div>
+                <div class="col-6">
+                  <label class="form-label" for="minPlayers">Mín. jugadores/equipo</label>
+                  <input
+                    id="minPlayers"
+                    type="number"
+                    min="1"
+                    class="form-control"
+                    [(ngModel)]="competition.min_players_per_team"
+                    name="min_players_per_team"
+                  />
+                </div>
+                <div class="col-6">
+                  <label class="form-label" for="maxPlayers">Máx. jugadores/equipo</label>
+                  <input
+                    id="maxPlayers"
+                    type="number"
+                    min="1"
+                    class="form-control"
+                    [(ngModel)]="competition.max_players_per_team"
+                    name="max_players_per_team"
+                  />
+                </div>
               </div>
             </section>
 
             <!-- Fechas -->
             <section class="form-section">
-              <h5>Fechas</h5>
+              <h3 class="section-title">Fechas</h3>
               <div class="row g-3">
-                <div class="col-12 col-md-6">
-                  <label class="form-label">Inicio</label>
-                  <input type="date" class="form-control" [(ngModel)]="competition.start_date" name="start_date" />
+                <div class="col-12 col-sm-6">
+                  <label class="form-label" for="startDate">Inicio</label>
+                  <input
+                    id="startDate"
+                    type="date"
+                    class="form-control"
+                    [(ngModel)]="competition.start_date"
+                    name="start_date"
+                  />
                 </div>
-                <div class="col-12 col-md-6">
-                  <label class="form-label">Fin</label>
-                  <input type="date" class="form-control" [(ngModel)]="competition.end_date" name="end_date" />
+                <div class="col-12 col-sm-6">
+                  <label class="form-label" for="endDate">Fin</label>
+                  <input
+                    id="endDate"
+                    type="date"
+                    class="form-control"
+                    [(ngModel)]="competition.end_date"
+                    name="end_date"
+                  />
                 </div>
-                <!-- <div class="col-12 col-md-6">
-                  <label class="form-label">Apertura inscripciones</label>
-                  <input type="date" class="form-control" [(ngModel)]="competition.registration_open_at" name="registration_open_at" />
-                </div>
-                <div class="col-12 col-md-6">
-                  <label class="form-label">Cierre inscripciones</label>
-                  <input type="date" class="form-control" [(ngModel)]="competition.registration_close_at" name="registration_close_at" />
-                </div> -->
               </div>
             </section>
 
             <!-- Localización -->
             <section class="form-section">
-              <h5>Localización</h5>
+              <h3 class="section-title">Localización</h3>
               <app-sport-center (selected)="onCenterZoneSelected($event)"></app-sport-center>
 
               <div class="row g-3 mt-2">
-                <div class="col-12 col-md-6">
-                  <label class="form-label">Zona horaria</label>
-                  <select class="form-select" [(ngModel)]="competition.timezone" name="timezone">
+                <div class="col-12 col-sm-6">
+                  <label class="form-label" for="compTimezone">Zona horaria</label>
+                  <select
+                    id="compTimezone"
+                    class="form-select"
+                    [(ngModel)]="competition.timezone"
+                    name="timezone"
+                  >
                     <option [ngValue]="null">Zona horaria</option>
                     <option value="Europe/Madrid">Europe/Madrid</option>
                     <option value="Atlantic/Canary">Atlantic/Canary</option>
@@ -132,86 +241,157 @@
               </div>
 
               <div class="mt-2" *ngIf="selectedCenter">
-                <small class="text-muted">Seleccionado: {{ selectedCenter.name }}<span *ngIf="selectedZone"> - {{ selectedZone.name }}</span></small>
+                <small class="text-muted">
+                  Seleccionado: {{ selectedCenter.name }}
+                  <span *ngIf="selectedZone"> - {{ selectedZone.name }}</span>
+                </small>
               </div>
             </section>
 
             <!-- Organización -->
             <section class="form-section">
-              <h5>Organización</h5>
+              <h3 class="section-title">Organización</h3>
               <div class="row g-3">
                 <div class="col-12 col-md-6">
-                  <input class="form-control" placeholder="Organizador" [(ngModel)]="competition.organizer_name" name="organizer_name" />
+                  <label class="form-label" for="orgName">Organizador</label>
+                  <input
+                    id="orgName"
+                    class="form-control"
+                    placeholder="Nombre o club"
+                    [(ngModel)]="competition.organizer_name"
+                    name="organizer_name"
+                  />
                 </div>
-                <div class="col-12 col-md-3">
-                  <input type="email" class="form-control" placeholder="Email" [(ngModel)]="competition.organizer_email" name="organizer_email" />
+                <div class="col-12 col-sm-6 col-md-3">
+                  <label class="form-label" for="orgEmail">Email</label>
+                  <input
+                    id="orgEmail"
+                    type="email"
+                    class="form-control"
+                    placeholder="correo@ejemplo.com"
+                    [(ngModel)]="competition.organizer_email"
+                    name="organizer_email"
+                  />
                 </div>
-                <div class="col-12 col-md-3">
-                  <input class="form-control" placeholder="Teléfono" [(ngModel)]="competition.organizer_phone" name="organizer_phone" />
+                <div class="col-12 col-sm-6 col-md-3">
+                  <label class="form-label" for="orgPhone">Teléfono</label>
+                  <input
+                    id="orgPhone"
+                    type="tel"
+                    class="form-control"
+                    placeholder="+34 600 000 000"
+                    [(ngModel)]="competition.organizer_phone"
+                    name="organizer_phone"
+                  />
                 </div>
               </div>
             </section>
 
             <!-- Reglas y puntuación -->
             <section class="form-section">
-              <h5>Reglas y puntuación</h5>
+              <h3 class="section-title">Reglas y puntuación</h3>
               <div class="row g-3">
                 <div class="col-12">
-                  <textarea class="form-control" rows="3" placeholder="Descripción / reglas" [(ngModel)]="competition.description" name="description"></textarea>
+                  <label class="form-label" for="compDesc">Descripción / reglas</label>
+                  <textarea
+                    id="compDesc"
+                    class="form-control"
+                    rows="3"
+                    placeholder="Detalles de formato, pistas o normativa"
+                    [(ngModel)]="competition.description"
+                    name="description"
+                  ></textarea>
                 </div>
-                <div class="col-12 col-md-6">
-                  <input class="form-control" placeholder="Enlace a bases/reglamento (opcional)" [(ngModel)]="competition.rules_url" name="rules_url" />
+
+                <div class="col-12 col-sm-6">
+                  <label class="form-label" for="compRulesUrl">Enlace a bases o reglamento</label>
+                  <input
+                    id="compRulesUrl"
+                    class="form-control"
+                    placeholder="https://..."
+                    [(ngModel)]="competition.rules_url"
+                    name="rules_url"
+                  />
                 </div>
-                <div class="col-12 col-md-6">
-                  <input class="form-control" placeholder="Premios (opcional)" [(ngModel)]="competition.prizes" name="prizes" />
+
+                <div class="col-12 col-sm-6">
+                  <label class="form-label" for="compPrizes">Premios (opcional)</label>
+                  <input
+                    id="compPrizes"
+                    class="form-control"
+                    placeholder="Trofeos, material..."
+                    [(ngModel)]="competition.prizes"
+                    name="prizes"
+                  />
                 </div>
-                <div class="col-12 d-flex gap-3 flex-wrap">
+
+                <div class="col-12">
                   <label class="form-check form-switch m-0">
-                    <input class="form-check-input" type="checkbox" [(ngModel)]="competition.allow_draws" name="allow_draws" />
+                    <input
+                      class="form-check-input"
+                      type="checkbox"
+                      [(ngModel)]="competition.allow_draws"
+                      name="allow_draws"
+                    />
                     <span class="ms-2">Permitir empates</span>
                   </label>
                 </div>
+
                 <div class="col-12">
                   <div class="points-grid">
                     <div>
-                      <label class="form-label">Puntos por victoria</label>
-                      <input type="number" class="form-control" [(ngModel)]="competition.points_win" name="points_win" />
+                      <label class="form-label" for="ptsWin">Puntos por victoria</label>
+                      <input
+                        id="ptsWin"
+                        type="number"
+                        class="form-control"
+                        [(ngModel)]="competition.points_win"
+                        name="points_win"
+                      />
                     </div>
                     <div>
-                      <label class="form-label">Puntos por empate</label>
-                      <input type="number" class="form-control" [(ngModel)]="competition.points_draw" name="points_draw" />
+                      <label class="form-label" for="ptsDraw">Puntos por empate</label>
+                      <input
+                        id="ptsDraw"
+                        type="number"
+                        class="form-control"
+                        [(ngModel)]="competition.points_draw"
+                        name="points_draw"
+                      />
                     </div>
                     <div>
-                      <label class="form-label">Puntos por derrota</label>
-                      <input type="number" class="form-control" [(ngModel)]="competition.points_loss" name="points_loss" />
+                      <label class="form-label" for="ptsLoss">Puntos por derrota</label>
+                      <input
+                        id="ptsLoss"
+                        type="number"
+                        class="form-control"
+                        [(ngModel)]="competition.points_loss"
+                        name="points_loss"
+                      />
                     </div>
                   </div>
                 </div>
               </div>
             </section>
 
-            <!-- Inscripción -->
-            <!-- <section class="form-section">
-              <h5>Inscripción</h5>
-              <div class="row g-3">
-                <div class="col-8">
-                  <input type="number" min="0" step="0.01" class="form-control" placeholder="Cuota de inscripción" [(ngModel)]="competition.fee_amount" name="fee_amount" />
-                </div>
-                <div class="col-4">
-                  <select class="form-select" [(ngModel)]="competition.fee_currency" name="fee_currency">
-                    <option value="EUR">EUR</option>
-                    <option value="USD">USD</option>
-                  </select>
-                </div>
-              </div>
-            </section> -->
+            <div class="alert alert-danger py-2 px-3 small" *ngIf="error">
+              {{ error }}
+            </div>
+            <div class="alert alert-success py-2 px-3 small" *ngIf="success">
+              Cambios preparados correctamente.
+            </div>
 
-            <div class="mt-2" *ngIf="error" style="color:#c62828;">{{ error }}</div>
-            <div class="mt-2" *ngIf="success" style="color:#2e7d32;">Guardado correctamente</div>
-            <button class="btn btn-primary w-100 py-2 mt-2" (click)="save()" [disabled]="saving">{{ saving ? 'Guardando...' : 'Guardar competición' }}</button>
+            <button
+              type="button"
+              class="btn btn-primary w-100 py-2 fw-semibold"
+              (click)="save()"
+              [disabled]="saving"
+            >
+              {{ saving ? 'Guardando...' : 'Guardar competición' }}
+            </button>
           </div>
         </div>
       </div>
     </div>
   </div>
-</div>
+</section>

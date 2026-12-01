@@ -1,133 +1,110 @@
-/* MY GAMES - horizontal scroll */
-.my-games-section {
-  margin-top: 0.5rem;
-}
-
-.my-games-scroll {
+.section-header {
   display: flex;
-  gap: 1rem;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-/* Hide scrollbar visually */
-.my-games-scroll::-webkit-scrollbar {
-  display: none;
-}
-
-/* Make each game card a flex item and snap */
-.my-games-scroll app-game-card {
-  flex: 0 0 70%;
-  max-width: 70%;
-  scroll-snap-align: start;
-}
-
-/* Empty state card matches game card size */
-.my-games-scroll .empty-card {
-  flex: 0 0 70%;
-  max-width: 70%;
-  scroll-snap-align: start;
-}
-
-.empty-card-body {
-  position: relative;
-  width: 100%;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #f2f2f2;
-}
-
-.empty-img {
-  width: 100%;
-  height: 160px;
-  object-fit: cover;
-  filter: grayscale(20%);
-}
-
-.empty-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(0,0,0,0.65), rgba(0,0,0,0.2));
+.actions {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.empty-info {
-  padding: 0.75rem;
-  color: #fff;
+.button-icon {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
 
-/* Optional image class kept if used inside game-card */
-.next-game-img {
-  width: 100%;
-  height: 160px;
-  object-fit: cover;
-}
-
-/* Overlay kept if used inside game-card */
-.next-game-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.7),
-    rgba(0, 0, 0, 0.15)
-  );
-  display: flex;
-  align-items: flex-end;
-}
-
-.next-game-info {
-  padding: 0.75rem;
-  color: #fff;
-}
-
-.button-icon{
-  width: 24px;
-  height: 24px;
-}
-
-
-/* Pretty button styling */
 .action-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.4rem;
-  border: 1px solid rgba(0,0,0,0.1);
-  border-radius: 8px;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
   cursor: pointer;
-  transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.06s ease;
+  transition: background 0.15s ease, transform 0.06s ease;
 }
 
 .action-btn:hover {
-  background: #f7f7f7;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  background: var(--bg-subtle);
 }
 
 .action-btn:active {
   transform: translateY(1px);
 }
 
-/* Desktop */
+.my-games-scroll {
+  display: flex;
+  gap: 0.85rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding-bottom: 0.35rem;
+  scrollbar-width: none;
+}
+
+.my-games-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.my-games-scroll app-game-card {
+  flex: 0 0 76%;
+  max-width: 76%;
+  scroll-snap-align: start;
+}
+
 @media (min-width: 768px) {
   .my-games-scroll {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
     overflow: visible;
-    flex-wrap: wrap;
-    gap: 1.5rem;
   }
 
   .my-games-scroll app-game-card {
-    flex: 0 0 calc(33.333% - 1rem);
-    max-width: calc(33.333% - 1rem);
-    scroll-snap-align: unset;
+    flex: unset;
+    max-width: none;
   }
+}
 
-  .my-games-scroll .empty-card {
-    flex: 0 0 calc(33.333% - 1rem);
-    max-width: calc(33.333% - 1rem);
-    scroll-snap-align: unset;
-  }
+.empty-card {
+  overflow: hidden;
+  max-width: 420px;
+}
+
+.empty-card-body {
+  position: relative;
+  width: 100%;
+}
+
+.empty-img {
+  width: 100%;
+  height: 164px;
+  object-fit: cover;
+  display: block;
+  filter: grayscale(20%);
+}
+
+.empty-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(24, 32, 44, 0.82) 0%,
+    rgba(24, 32, 44, 0.25) 100%
+  );
+  display: flex;
+  align-items: flex-end;
+}
+
+.empty-info {
+  padding: 0.75rem 0.85rem;
+  color: #ffffff;
 }

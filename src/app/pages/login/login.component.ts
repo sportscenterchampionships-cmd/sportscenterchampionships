@@ -1,8 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, EventEmitter, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { SupabaseService } from '../../services/core/supabase.service';
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
 
 @Component({
   selector: 'app-login',
@@ -12,47 +16,31 @@ import { SupabaseService } from '../../services/core/supabase.service';
   styleUrls: ['./login.component.css'],
 })
 export class LoginComponent {
+  @Output() submitted = new EventEmitter<LoginCredentials>();
+
+  private router = inject(Router);
+
   email = '';
   password = '';
   loading = false;
   error: string | null = null;
 
-  constructor(
-    private supabase: SupabaseService,
-    private router: Router
-  ) {}
-
-  async loginWithEmail() {
-    this.loading = true;
+  loginWithEmail(): void {
     this.error = null;
+    const trimmedEmail = this.email.trim();
 
-    const { data, error } = await this.supabase.signInWithEmail(
-      this.email,
-      this.password
-    );
+    if (!trimmedEmail || !this.password) {
+      this.error = 'Introduce tu email y contraseña.';
+      return;
+    }
 
+    this.loading = true;
+    this.submitted.emit({ email: trimmedEmail, password: this.password });
     this.loading = false;
-
-    if (error) {
-      this.error = error.message;
-    } else if (data?.user) {
-      // Redirige al dashboard si login OK
-      this.router.navigate(['/dashboard']);
-    }
+    this.router.navigate(['/dashboard']);
   }
 
-  async loginWithGoogle() {
-    const { data, error } = await this.supabase.signInWithGoogle();
-
-    if (error) {
-      this.error = error.message;
-    } else if (data?.url) {
-      // Redirige al dashboard si login OK
-      this.router.navigate(['/dashboard']);
-    }
-  }
-
-  goToOnboarding() {
+  goToOnboarding(): void {
     this.router.navigate(['/user-profile']);
   }
 }

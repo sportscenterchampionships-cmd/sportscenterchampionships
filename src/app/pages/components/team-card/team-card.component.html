@@ -1,13 +1,23 @@
-<ng-container *ngIf="team">
-  <div class="team-card" [routerLink]="['/team']" [attr.aria-label]="'Editar equipo ' + team.name">
-    <div class="image-wrap">
-      <img [src]="team.image || 'assets/images/team-default.png'" alt="{{ team.name }}" />
-      <div class="my-team-overlay">
-        <div class="my-team-info">
-          <div class="name">{{ team.name }}</div>
+<article
+  *ngIf="team"
+  class="team-card app-card"
+  [routerLink]="['/team']"
+  [state]="{ team: team }"
+  [attr.aria-label]="'Ver o editar equipo ' + team.name"
+>
+  <div class="image-wrap">
+    <img
+      [src]="team.image || 'assets/images/team-default.png'"
+      [alt]="'Escudo o foto de ' + team.name"
+    />
+    <div class="my-team-overlay">
+      <div class="my-team-info">
+        <div class="name">{{ team.name }}</div>
+        <div class="meta-line" *ngIf="team.gender">
+          <span class="team-pill">{{ team.gender }}</span>
+          <span class="team-pill" *ngIf="team.active === false">Inactivo</span>
         </div>
       </div>
     </div>
   </div>
-</ng-container>
-
+</article>

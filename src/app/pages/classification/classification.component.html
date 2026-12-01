@@ -1,10 +1,14 @@
-<section class="classification">
-  <header class="d-flex align-items-center gap-2 mb-3 classification-header">
+<section class="classification container py-3">
+  <header class="classification-header mb-3">
     <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
+
     <div class="title-area">
-      <h1 class="m-0">Clasificación</h1>
-      <p class="subtitle">Competición: {{ competition?.name || competitionId }}</p>
+      <h1 class="h4 fw-bold m-0">Clasificación</h1>
+      <p class="subtitle m-0">
+        Competición: {{ competition?.name || competitionId }}
+      </p>
     </div>
+
     <figure class="competition-thumb" *ngIf="competition">
       <img
         [src]="competition.banner_url || 'assets/images/sports-center.jpeg'"
@@ -13,56 +17,132 @@
     </figure>
   </header>
 
-  <div class="standings" aria-label="Tabla de clasificación">
-    <div class="standings-content">
-      <div class="row header" [ngClass]="hasLoses ? 'cols-6' : 'cols-5'">
-        <div class="cell team">Equipo</div>
-        <div class="cell pj">PJ</div>
-        <div class="cell num">W</div>
-        <div class="cell num">D</div>
-        <div class="cell num" *ngIf="hasLoses">L</div>
-        <div class="cell pts">PTOS</div>
-      </div>
-
-      <div class="row" *ngFor="let r of rows; let i = index" [class.leader]="i === 0" [ngClass]="hasLoses ? 'cols-6' : 'cols-5'">
-        <div class="cell team">
-          <div class="avatar-wrapper">
-            <img class="avatar" [src]="'assets/images/team-default.png'" [alt]="'Escudo ' + r.team" />
-            <span class="pos" [attr.aria-label]="'Posición ' + r.position">{{ r.position }}</span>
-          </div>
-          <span class="name" [title]="r.team">{{ r.team }}</span>
+  <div class="standings app-card" aria-label="Tabla de clasificación">
+    <ng-container *ngIf="rows.length > 0; else emptyStandings">
+      <div class="standings-content">
+        <div class="row header" [ngClass]="hasLoses ? 'cols-6' : 'cols-5'">
+          <div class="cell team-col">Equipo</div>
+          <div class="cell stat">PJ</div>
+          <div class="cell stat">W</div>
+          <div class="cell stat">D</div>
+          <div class="cell stat" *ngIf="hasLoses">L</div>
+          <div class="cell pts">PTOS</div>
         </div>
-        <div class="cell pj">{{ r.played }}</div>
-        <div class="cell num">{{ r.won }}</div>
-        <div class="cell num">{{ r.draw }}</div>
-        <div class="cell num" *ngIf="hasLoses">{{ r.lost }}</div>
-        <div class="cell pts">{{ r.points }}</div>
+
+        <div
+          class="row standing-row"
+          *ngFor="let r of rows; let i = index"
+          [class.leader]="i === 0"
+          [ngClass]="hasLoses ? 'cols-6' : 'cols-5'"
+        >
+          <div class="cell team-col">
+            <span class="pos-badge" [class.top-pos]="i === 0" [attr.aria-label]="'Posición ' + r.position">
+              {{ r.position }}
+            </span>
+            <img
+              class="team-avatar"
+              [src]="r.avatarUrl || 'assets/images/team-default.png'"
+              [alt]="'Escudo ' + r.team"
+            />
+            <span class="team-name" [title]="r.team">{{ r.team }}</span>
+          </div>
+
+          <div class="cell stat">{{ r.played }}</div>
+          <div class="cell stat">{{ r.won }}</div>
+          <div class="cell stat">{{ r.draw }}</div>
+          <div class="cell stat" *ngIf="hasLoses">{{ r.lost }}</div>
+          <div class="cell pts">{{ r.points }}</div>
+        </div>
       </div>
-    </div>
+    </ng-container>
+
+    <ng-template #emptyStandings>
+      <div class="empty-standings text-center py-4 px-3">
+        <p class="fw-semibold mb-1">Aún no hay clasificación disponible</p>
+        <small class="text-muted">Los datos aparecerán cuando se registren los primeros partidos.</small>
+      </div>
+    </ng-template>
   </div>
 
-  <section class="competition-details" *ngIf="competition">
-    <div class="details-header">
-      <h2>Detalles de la competición</h2>
+  <section class="competition-details mt-4" *ngIf="competition">
+    <div class="details-header mb-2">
+      <h2 class="h5 fw-bold m-0">Detalles de la competición</h2>
       <div class="badges">
-        <span class="badge" [class.success]="competition.is_public">{{ competition.is_public ? 'Pública' : 'Privada' }}</span>
-        <span class="badge" [class.success]="competition.is_open">{{ competition.is_open ? 'Inscripción abierta' : 'Inscripción cerrada' }}</span>
-        <span class="badge" [class.success]="competition.back_to_back">{{ competition.back_to_back ? 'Ida y vuelta' : 'Solo ida' }}</span>
+        <span class="badge-pill" [class.is-active]="competition.is_public">
+          {{ competition.is_public ? 'Pública' : 'Privada' }}
+        </span>
+        <span class="badge-pill" [class.is-active]="competition.is_open">
+          {{ competition.is_open ? 'Inscripción abierta' : 'Inscripción cerrada' }}
+        </span>
+        <span class="badge-pill" [class.is-active]="competition.back_to_back">
+          {{ competition.back_to_back ? 'Ida y vuelta' : 'Solo ida' }}
+        </span>
       </div>
     </div>
 
-    <div class="details-grid card">
-      <div class="detail"><span class="label">Nivel:</span> <span class="value">{{ competition.level ?? '—' }}</span></div>
-      <div class="detail"><span class="label">Estado:</span> <span class="value">{{ competition.status || '—' }}</span></div>
-      <div class="detail"><span class="label">Inicio:</span> <span class="value">{{ competition.start_date ?? '—' }}</span></div>
-      <div class="detail"><span class="label">Fin:</span> <span class="value">{{ competition.end_date ?? '—' }}</span></div>
-      <div class="detail"><span class="label">Localización:</span> <span class="value">{{ competition.location ?? '—' }}</span></div>
-      <div class="detail"><span class="label">Zona horaria:</span> <span class="value">{{ competition.timezone ?? '—' }}</span></div>
-      <div class="detail"><span class="label">Organizador:</span> <span class="value">{{ competition.organizer_name ?? '—' }}</span></div>
-      <div class="detail"><span class="label">Contacto:</span> <span class="value">{{ competition.organizer_email || competition.organizer_phone || '—' }}</span></div>
-      <div class="detail"><span class="label">Reglas:</span> <span class="value"><a *ngIf="competition.rules_url" [href]="competition.rules_url" target="_blank" rel="noopener">Ver reglas</a><span *ngIf="!competition.rules_url">—</span></span></div>
-      <div class="detail"><span class="label">Puntuación:</span> <span class="value">{{ competition.points_win }} / {{ competition.points_draw }} / {{ competition.points_loss }} (W/D/L)</span></div>
-      <div class="detail full"><span class="label">Descripción:</span> <span class="value">{{ competition.description || '—' }}</span></div>
+    <div class="details-grid app-card p-3">
+      <div class="detail">
+        <span class="label">Nivel:</span>
+        <span class="value">{{ competition.level ?? '—' }}</span>
+      </div>
+      <div class="detail">
+        <span class="label">Estado:</span>
+        <span class="value">{{ competition.status || '—' }}</span>
+      </div>
+      <div class="detail">
+        <span class="label">Inicio:</span>
+        <span class="value">{{ competition.start_date ?? '—' }}</span>
+      </div>
+      <div class="detail">
+        <span class="label">Fin:</span>
+        <span class="value">{{ competition.end_date ?? '—' }}</span>
+      </div>
+      <div class="detail">
+        <span class="label">Localización:</span>
+        <span class="value">{{ competition.location ?? '—' }}</span>
+      </div>
+      <div class="detail">
+        <span class="label">Zona horaria:</span>
+        <span class="value">{{ competition.timezone ?? '—' }}</span>
+      </div>
+      <div class="detail">
+        <span class="label">Organizador:</span>
+        <span class="value">{{ competition.organizer_name ?? '—' }}</span>
+      </div>
+      <div class="detail">
+        <span class="label">Contacto:</span>
+        <span class="value">
+          {{ competition.organizer_email || competition.organizer_phone || '—' }}
+        </span>
+      </div>
+      <div class="detail">
+        <span class="label">Reglas:</span>
+        <span class="value">
+          <a
+            *ngIf="competition.rules_url"
+            [href]="competition.rules_url"
+            target="_blank"
+            rel="noopener"
+          >
+            Ver reglas
+          </a>
+          <span *ngIf="!competition.rules_url">—</span>
+        </span>
+      </div>
+      <div class="detail">
+        <span class="label">Puntuación:</span>
+        <span class="value">
+          {{ competition.points_win }} / {{ competition.points_draw }} / {{ competition.points_loss }} (W/D/L)
+        </span>
+      </div>
+      <div class="detail">
+        <span class="label">Premios:</span>
+        <span class="value">{{ competition.prizes || '—' }}</span>
+      </div>
+      <div class="detail full">
+        <span class="label">Descripción:</span>
+        <span class="value">{{ competition.description || '—' }}</span>
+      </div>
     </div>
   </section>
 </section>

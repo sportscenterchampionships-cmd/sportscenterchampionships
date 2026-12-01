@@ -1,80 +1,210 @@
-/* Reset & container */
-* { box-sizing: border-box; }
-
-/* Clasificación simple */
-.classification { padding: 12px; }
-
-/* Header with image */
-.classification-header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
-.classification-header .title-area { display: flex; flex-direction: column; }
-.classification-header .subtitle { color: #64748b; font-size: 0.85rem; }
-.competition-thumb { margin: 0; width: 72px; height: 72px; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.12); border: 1px solid #e5e7eb; }
-.competition-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-/* Standings tweaks */
-.standings { width: 100%; max-width: 960px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; background: #fff; padding: 0.75rem; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
-.standings-content { padding: 8px; }
-
-/* Fila base */
-.row { display: grid; gap: 6px; align-items: center; padding: 6px 8px; font-size: 0.85rem; }
-.row.header { background: #f8fafc; color: #475569; font-weight: 700; font-size: 0.75rem; }
-.row + .row { border-top: 1px solid #f1f5f9; }
-
-/* Columnas proporcionales a 100% del ancho disponible */
-.row.cols-6 { grid-template-columns: 27% 13% 13% 13% 13% 21%; }
-.row.cols-5 { grid-template-columns: 31% 15% 15% 15% 24%; }
-
-.cell { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.cell.team { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
-.cell.pj, .cell.num { text-align: center; font-variant-numeric: tabular-nums; min-width: 0; }
-.cell.pts { text-align: center; font-variant-numeric: tabular-nums; text-overflow: clip; overflow: visible; white-space: nowrap; }
-
-/* Avatar + pos overlay */
-.avatar-wrapper { position: relative; width: 65px; height: 65px; display: inline-block; }
-.avatar-wrapper .avatar { display: block; width: 65px; height: 65px; border-radius: 6px; border: 1px solid #e5e7eb; object-fit: cover; }
-.avatar-wrapper .pos {
-  position: absolute;
-  top: 4px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-  font-weight: 800;
-  font-size: 0.9rem;
-  line-height: 1;
-  color: #000;
-  /* white border around the number */
-  -webkit-text-stroke: 1px #fff;
-  text-shadow:
-    0 1px 0 #fff,
-    1px 0 0 #fff,
-    0 -1px 0 #fff,
-    -1px 0 0 #fff;
+.classification-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
 }
 
-.pos { min-width: 30px; text-align: center; font-weight: 600; color: #334155; }
-.avatar { width: 65px; height: 65px; border-radius: 4px; object-fit: cover; border: 1px solid #e5e7eb; }
-.name { font-weight: 600; color: #0f172a; max-width: 120px; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.title-area {
+  min-width: 0;
+}
 
-.row.leader .cell.pts { color: #2563eb; font-weight: 800; }
+.subtitle {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-/* Competition details section */
-.competition-details { max-width: 960px; margin: 16px auto 0; display: grid; gap: 12px; }
-.details-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.details-header h2 { margin: 0; font-size: 1.1rem; color: #0f172a; }
-.badges { display: flex; flex-wrap: wrap; gap: 8px; }
-.badge { font-size: 0.75rem; padding: 4px 8px; border-radius: 999px; background: #e2e8f0; color: #0f172a; border: 1px solid #cbd5e1; }
-.badge.success { background: #dcfce7; color: #166534; border-color: #86efac; }
+.competition-thumb {
+  margin: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
 
-.card { background: #ffffff; border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.08); border: 1px solid #e5e7eb; }
-.details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
-.detail { display: flex; gap: 6px; align-items: baseline; }
-.detail.full { grid-column: 1 / -1; }
-.label { font-weight: 600; color: #334155; }
-.value { color: #0f172a; }
+.competition-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 
-/* Responsive */
-@media (max-width: 640px) {
-  .classification-header { grid-template-columns: auto 1fr; }
-  .competition-thumb { display: none; }
-  .details-grid { grid-template-columns: 1fr; }
+.standings {
+  width: 100%;
+  overflow: hidden;
+}
+
+.standings-content {
+  padding: 0.35rem 0;
+}
+
+.row {
+  display: grid;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.6rem 0.75rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.row.header {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.standing-row + .standing-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.row.cols-6 {
+  grid-template-columns: minmax(0, 1.8fr) repeat(4, minmax(0, 0.65fr)) minmax(0, 0.9fr);
+}
+
+.row.cols-5 {
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 0.7fr)) minmax(0, 0.95fr);
+}
+
+.cell {
+  min-width: 0;
+}
+
+.team-col {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  overflow: hidden;
+}
+
+.pos-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pos-badge.top-pos {
+  background: var(--status-info-bg);
+  border-color: transparent;
+  color: var(--status-info-text);
+}
+
+.team-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.team-name {
+  font-weight: 600;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat,
+.pts {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pts {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.standing-row.leader .pts {
+  color: var(--brand-accent);
+  font-weight: 800;
+}
+
+/* Detalles de competición */
+.details-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.badge-pill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+.badge-pill.is-active {
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+  border-color: transparent;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem 1rem;
+}
+
+@media (min-width: 640px) {
+  .details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .competition-thumb {
+    width: 68px;
+    height: 68px;
+  }
+}
+
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: baseline;
+  font-size: 0.88rem;
+}
+
+.detail.full {
+  grid-column: 1 / -1;
+}
+
+.label {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.value {
+  color: var(--text-main);
+  word-break: break-word;
 }

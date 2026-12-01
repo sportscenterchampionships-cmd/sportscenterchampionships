@@ -1,48 +1,40 @@
-/* Fondo general */
 .center-page {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa, #e4ecf7);
+  min-height: calc(100dvh - var(--header-height));
+  padding-bottom: calc(1.5rem + var(--safe-bottom));
+  background: var(--bg-app);
 }
 
-/* Card */
+.page-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .center-card {
-  border-radius: 20px;
   overflow: hidden;
-  border: none;
 }
 
-/* Imagen superior */
 .card-image {
-  height: 180px;
+  height: 150px;
   overflow: hidden;
+  background: var(--bg-subtle);
+}
+
+@media (min-width: 576px) {
+  .card-image {
+    height: 185px;
+  }
 }
 
 .card-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
-/* Inputs */
-.form-control {
-  border-radius: 12px;
-  padding: 12px;
-}
-
-/* Botón */
-.btn-primary {
-  border-radius: 14px;
-  background: linear-gradient(135deg, #0d6efd, #0a58ca);
-  border: none;
-}
-
-.btn-primary:disabled {
-  opacity: 0.6;
-}
-
-/* Responsive */
-@media (max-width: 576px) {
-  .card-image {
-    height: 140px;
-  }
+.form-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
 }

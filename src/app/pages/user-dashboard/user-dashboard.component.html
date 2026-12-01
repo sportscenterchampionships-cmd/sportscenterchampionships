@@ -1,34 +1,53 @@
-<!-- Hero header similar to Home -->
-<section class="dashboard-hero">
-  <div class="hero-overlay"></div>
-  <div class="container hero-content">
-    <header class="dashboard-header on-hero">
-      <div class="user-info">
-        <img [src]="player.avatar_url" class="avatar clickable" (click)="goToProfile()" alt="Avatar" title="Ver perfil" />
-        <div>
-          <h3 class="greeting">Hola, {{ player.name }}</h3>
-          <span class="subtitle">Bienvenido de nuevo</span>
+<div class="dashboard-shell">
+  <section class="dashboard-hero">
+    <div class="hero-overlay"></div>
+    <div class="container hero-content">
+      <header class="dashboard-header on-hero">
+        <div
+          class="user-info clickable"
+          (click)="goToProfile()"
+          role="button"
+          tabindex="0"
+          aria-label="Ver o editar perfil"
+        >
+          <img
+            [src]="displayAvatar"
+            class="avatar"
+            [alt]="'Avatar de ' + displayName"
+          />
+          <div>
+            <h1 class="h4 fw-bold greeting m-0">Hola, {{ displayName }}</h1>
+            <span class="subtitle">Bienvenido de nuevo</span>
+          </div>
         </div>
-      </div>
 
-      <button class="notif-btn button-like" (click)="goToNotifications()" title="Notificaciones" aria-label="Ir a notificaciones">
-        🔔
-        <span class="badge"></span>
-      </button>
-    </header>
-  </div>
-</section>
+        <button
+          type="button"
+          class="notif-btn"
+          (click)="goToNotifications()"
+          title="Notificaciones"
+          aria-label="Ir a notificaciones"
+        >
+          🔔
+          <span class="notif-dot" *ngIf="player?.notifications !== false"></span>
+        </button>
+      </header>
+    </div>
+  </section>
 
-<section class="section">
-  <app-my-games [games]="games"></app-my-games>
-</section>
+  <main class="container dashboard-body">
+    <section class="section">
+      <app-my-games [games]="games"></app-my-games>
+    </section>
 
-<section class="section">
-  <app-my-teams [teams]="teams"></app-my-teams>
-</section>
+    <section class="section">
+      <app-my-teams [teams]="teams"></app-my-teams>
+    </section>
 
-<section class="section">
-  <app-my-competitions [competitions]="competitions"></app-my-competitions>
-</section>
+    <section class="section">
+      <app-my-competitions [competitions]="competitions"></app-my-competitions>
+    </section>
+  </main>
 
-<app-footer></app-footer>
+  <app-footer></app-footer>
+</div>

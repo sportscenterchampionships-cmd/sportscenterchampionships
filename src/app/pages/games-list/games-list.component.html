@@ -1,37 +1,92 @@
 <section class="games-list-section container py-3">
-  <div class="d-flex align-items-center gap-2 mb-2">
+  <header class="page-top-bar mb-3">
     <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
-    <h2 class="fw-bold mb-0">Calendario de partidos</h2>
-  </div>
+    <div>
+      <h1 class="h4 fw-bold m-0">Calendario de partidos</h1>
+      <small class="text-muted">Filtra por equipo, deporte, club o fecha</small>
+    </div>
+  </header>
 
-  <form class="filters mb-3">
+  <form class="filters app-card p-3 mb-3">
     <div class="row g-2">
-      <div class="col-6 col-md-4">
-        <input class="form-control" type="text" placeholder="Filtrar por equipo" [(ngModel)]="teamFilter" name="teamFilter" (ngModelChange)="applyFilters()" />
+      <div class="col-12 col-sm-6 col-md-4">
+        <input
+          class="form-control"
+          type="text"
+          placeholder="Filtrar por equipo"
+          [(ngModel)]="teamFilter"
+          name="teamFilter"
+          (ngModelChange)="applyFilters()"
+        />
       </div>
+
       <div class="col-6 col-md-4">
-        <input class="form-control" type="text" placeholder="Filtrar por deporte" [(ngModel)]="sportFilter" name="sportFilter" (ngModelChange)="applyFilters()" />
+        <select
+          class="form-select"
+          [(ngModel)]="sportFilter"
+          name="sportFilter"
+          (ngModelChange)="applyFilters()"
+        >
+          <option value="">Deporte (todos)</option>
+          <option value="padel">Pádel</option>
+          <option value="tennis">Tenis</option>
+          <option value="basket">Baloncesto</option>
+          <option value="football">Fútbol</option>
+        </select>
       </div>
+
       <div class="col-6 col-md-4">
-        <input class="form-control" type="text" placeholder="Filtrar por club" [(ngModel)]="clubFilter" name="clubFilter" (ngModelChange)="applyFilters()" />
+        <input
+          class="form-control"
+          type="text"
+          placeholder="Filtrar por club o pista"
+          [(ngModel)]="clubFilter"
+          name="clubFilter"
+          (ngModelChange)="applyFilters()"
+        />
       </div>
+
       <div class="col-6 col-md-4">
-        <select class="form-select" [(ngModel)]="statusFilter" name="statusFilter" (ngModelChange)="applyFilters()">
+        <select
+          class="form-select"
+          [(ngModel)]="statusFilter"
+          name="statusFilter"
+          (ngModelChange)="applyFilters()"
+        >
           <option value="">Estado (todos)</option>
           <option value="scheduled">Programado</option>
           <option value="pending">Pendiente</option>
           <option value="completed">Finalizado</option>
         </select>
       </div>
+
       <div class="col-6 col-md-4">
-        <input class="form-control" type="date" [(ngModel)]="dateFilter" name="dateFilter" (ngModelChange)="applyFilters()" />
+        <input
+          class="form-control"
+          type="date"
+          [(ngModel)]="dateFilter"
+          name="dateFilter"
+          (ngModelChange)="applyFilters()"
+        />
       </div>
-      <div class="col-6 col-md-4 d-flex gap-2">
-        <select class="form-select" [(ngModel)]="sortBy" name="sortBy" (ngModelChange)="applyFilters()">
+
+      <div class="col-12 col-md-4 d-flex gap-2">
+        <select
+          class="form-select"
+          [(ngModel)]="sortBy"
+          name="sortBy"
+          (ngModelChange)="applyFilters()"
+        >
           <option value="date">Ordenar por fecha</option>
           <option value="status">Ordenar por estado</option>
         </select>
-        <select class="form-select" [(ngModel)]="sortDir" name="sortDir" (ngModelChange)="applyFilters()">
+
+        <select
+          class="form-select sort-dir"
+          [(ngModel)]="sortDir"
+          name="sortDir"
+          (ngModelChange)="applyFilters()"
+        >
           <option value="asc">Asc</option>
           <option value="desc">Desc</option>
         </select>
@@ -39,16 +94,23 @@
     </div>
   </form>
 
-  <div class="games-grid">
-    <app-game-card *ngFor="let game of filteredGames" [game]="game" (click)="onOpenGame(game)"></app-game-card>
+  <div class="games-grid" *ngIf="filteredGames.length > 0; else emptyGames">
+    <app-game-card
+      *ngFor="let game of filteredGames"
+      [game]="game"
+      (click)="onOpenGame(game)"
+    ></app-game-card>
   </div>
 
-  <div *ngIf="filteredGames.length === 0" class="empty-card mt-3">
-    <div class="empty-card-body">
-      <div class="empty-info">
-        <p class="mb-1 fw-bold">No hay partidos con esos filtros</p>
-        <small>Ajusta los filtros para ver resultados.</small>
-      </div>
+  <ng-template #emptyGames>
+    <div class="empty-card app-card p-4 text-center">
+      <p class="mb-1 fw-bold">No hay partidos con esos filtros</p>
+      <small class="text-muted d-block mb-3">
+        Ajusta los filtros para ver resultados.
+      </small>
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="resetFilters()">
+        Limpiar filtros
+      </button>
     </div>
-  </div>
+  </ng-template>
 </section>

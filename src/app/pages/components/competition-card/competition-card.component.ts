@@ -1,32 +1,29 @@
-import { CommonModule } from "@angular/common";
-import { Component, Input } from "@angular/core";
-import { Competition } from "../../../models/app.interface";
-import { RouterModule } from '@angular/router';
-import { Router } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { Component, Input } from '@angular/core';
+import { Router, RouterModule } from '@angular/router';
+import { Competition } from '../../../models/app.interface';
 
 @Component({
   selector: 'app-competition-card',
   standalone: true,
   imports: [CommonModule, RouterModule],
   templateUrl: './competition-card.component.html',
-  styleUrls: ['./competition-card.component.css']
+  styleUrls: ['./competition-card.component.css'],
 })
 export class CompetitionCardComponent {
   @Input() competition?: Competition;
-  @Input() isAdd = false;
   @Input() isCreator = false;
 
   constructor(private router: Router) {}
 
-  editCompetition(event: MouseEvent) {
+  editCompetition(event: MouseEvent): void {
     event.stopPropagation();
     if (!this.competition) return;
-    // Navigate to competition form, pass current competition via router state
     this.router.navigate(['/competition'], { state: { competition: this.competition } });
   }
 
-  goToClassification() {
-    if (!this.competition) return;
+  goToClassification(): void {
+    if (!this.competition?.id) return;
     this.router.navigate(['/classification', this.competition.id]);
   }
 }
