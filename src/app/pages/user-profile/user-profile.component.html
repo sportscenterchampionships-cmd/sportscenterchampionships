@@ -10,12 +10,16 @@
       </div>
     </header>
 
-    <div *ngIf="errorMessage" class="alert alert-danger py-2 px-3 small mt-2" role="alert">
-      {{ errorMessage }}
-    </div>
-    <div *ngIf="successMessage" class="alert alert-success py-2 px-3 small mt-2" role="status">
-      {{ successMessage }}
-    </div>
+    @if (errorMessage) {
+      <div class="alert alert-danger py-2 px-3 small mt-2" role="alert">
+        {{ errorMessage }}
+      </div>
+    }
+    @if (successMessage) {
+      <div class="alert alert-success py-2 px-3 small mt-2" role="status">
+        {{ successMessage }}
+      </div>
+    }
 
     <form #form="ngForm" (ngSubmit)="saveProfile()" class="mt-3">
       <!-- AVATAR -->
@@ -24,7 +28,7 @@
           class="avatar-preview"
           [src]="currentAvatarSrc"
           alt="Avatar del jugador"
-        />
+          />
 
         <label class="upload-btn mt-2">
           Cambiar foto
@@ -33,7 +37,7 @@
             hidden
             accept="image/*"
             (change)="onAvatarSelected($event)"
-          />
+            />
         </label>
       </div>
 
@@ -47,7 +51,7 @@
           [(ngModel)]="profile.name"
           name="name"
           required
-        />
+          />
       </div>
 
       <!-- EMAIL -->
@@ -61,7 +65,7 @@
           [(ngModel)]="profile.email"
           name="email"
           required
-        />
+          />
       </div>
 
       <!-- PASSWORD -->
@@ -74,7 +78,7 @@
           placeholder="••••••••"
           [(ngModel)]="profile.password"
           name="password"
-        />
+          />
       </div>
 
       <!-- IDIOMA -->
@@ -85,7 +89,7 @@
           class="form-select"
           [(ngModel)]="profile.language"
           name="language"
-        >
+          >
           <option value="es">Español</option>
           <option value="en">English</option>
           <option value="ca">Valencià</option>
@@ -101,7 +105,7 @@
           class="form-control"
           [(ngModel)]="profile.birthdate"
           name="birthdate"
-        />
+          />
       </div>
 
       <!-- SEXO -->
@@ -112,7 +116,7 @@
           class="form-select"
           [(ngModel)]="profile.gender"
           name="gender"
-        >
+          >
           <option value="">Selecciona opción</option>
           <option value="male">Hombre</option>
           <option value="female">Mujer</option>
@@ -128,7 +132,7 @@
           class="form-select"
           [(ngModel)]="profile.position"
           name="position"
-        >
+          >
           <option value="">Selecciona posición</option>
           <option value="drive">Drive</option>
           <option value="reves">Revés</option>
@@ -146,7 +150,7 @@
           placeholder="Población o ciudad"
           [(ngModel)]="profile.city"
           name="city"
-        />
+          />
       </div>
 
       <!-- ZONA DE PREFERENCIA -->
@@ -157,7 +161,7 @@
           class="form-select"
           [(ngModel)]="profile.zone"
           name="zone"
-        >
+          >
           <option value="">Selecciona zona</option>
           <option value="north">Zona Norte</option>
           <option value="center">Zona Centro</option>
@@ -173,7 +177,7 @@
           id="notifications"
           [(ngModel)]="profile.notifications"
           name="notifications"
-        />
+          />
         <label class="form-check-label" for="notifications">
           Recibir notificaciones
         </label>
@@ -193,9 +197,13 @@
         type="submit"
         class="btn btn-primary w-100 py-2 fw-semibold"
         [disabled]="loading"
-      >
-        <span *ngIf="!loading">Guardar perfil</span>
-        <span *ngIf="loading">Guardando...</span>
+        >
+        @if (!loading) {
+          <span>Guardar perfil</span>
+        }
+        @if (loading) {
+          <span>Guardando...</span>
+        }
       </button>
     </form>
   </div>

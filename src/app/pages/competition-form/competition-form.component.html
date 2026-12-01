@@ -24,13 +24,13 @@
                   [src]="competition.banner_url || 'assets/images/sports-center.jpeg'"
                   alt="Banner de la competición"
                   class="banner-img"
-                />
+                  />
                 <button
                   type="button"
                   class="edit-banner-btn"
                   title="Cambiar banner"
                   aria-label="Cambiar banner"
-                >
+                  >
                   ✎
                 </button>
               </div>
@@ -49,7 +49,7 @@
                     placeholder="Ej. Liga de Pádel Otoño"
                     [(ngModel)]="competition.name"
                     name="name"
-                  />
+                    />
                 </div>
 
                 <div class="col-12 col-sm-6">
@@ -99,7 +99,7 @@
                       type="checkbox"
                       [(ngModel)]="competition.is_open"
                       name="is_open"
-                    />
+                      />
                     <span class="ms-2">Inscripción abierta</span>
                   </label>
 
@@ -109,7 +109,7 @@
                       type="checkbox"
                       [(ngModel)]="competition.back_to_back"
                       name="back_to_back"
-                    />
+                      />
                     <span class="ms-2">Partidos de ida y vuelta</span>
                   </label>
 
@@ -119,25 +119,27 @@
                       type="checkbox"
                       [(ngModel)]="competition.is_private"
                       name="is_private"
-                    />
+                      />
                     <span class="ms-2">Competición privada (requiere código)</span>
                   </label>
                 </div>
 
-                <div class="col-12" *ngIf="competition.is_private">
-                  <label class="form-label" for="compAccessCode">Código de acceso</label>
-                  <input
-                    id="compAccessCode"
-                    class="form-control"
-                    placeholder="Código de 6 cifras"
-                    [(ngModel)]="competition.access_code"
-                    name="access_code"
-                    maxlength="6"
-                    inputmode="numeric"
-                    pattern="\d{6}"
-                  />
-                  <small class="text-muted">Introduce exactamente 6 cifras numéricas.</small>
-                </div>
+                @if (competition.is_private) {
+                  <div class="col-12">
+                    <label class="form-label" for="compAccessCode">Código de acceso</label>
+                    <input
+                      id="compAccessCode"
+                      class="form-control"
+                      placeholder="Código de 6 cifras"
+                      [(ngModel)]="competition.access_code"
+                      name="access_code"
+                      maxlength="6"
+                      inputmode="numeric"
+                      pattern="\d{6}"
+                      />
+                    <small class="text-muted">Introduce exactamente 6 cifras numéricas.</small>
+                  </div>
+                }
               </div>
             </section>
 
@@ -154,7 +156,7 @@
                     class="form-control"
                     [(ngModel)]="competition.min_teams"
                     name="min_teams"
-                  />
+                    />
                 </div>
                 <div class="col-6">
                   <label class="form-label" for="maxTeams">Máx. equipos</label>
@@ -165,7 +167,7 @@
                     class="form-control"
                     [(ngModel)]="competition.max_teams"
                     name="max_teams"
-                  />
+                    />
                 </div>
                 <div class="col-6">
                   <label class="form-label" for="minPlayers">Mín. jugadores/equipo</label>
@@ -176,7 +178,7 @@
                     class="form-control"
                     [(ngModel)]="competition.min_players_per_team"
                     name="min_players_per_team"
-                  />
+                    />
                 </div>
                 <div class="col-6">
                   <label class="form-label" for="maxPlayers">Máx. jugadores/equipo</label>
@@ -187,7 +189,7 @@
                     class="form-control"
                     [(ngModel)]="competition.max_players_per_team"
                     name="max_players_per_team"
-                  />
+                    />
                 </div>
               </div>
             </section>
@@ -204,7 +206,7 @@
                     class="form-control"
                     [(ngModel)]="competition.start_date"
                     name="start_date"
-                  />
+                    />
                 </div>
                 <div class="col-12 col-sm-6">
                   <label class="form-label" for="endDate">Fin</label>
@@ -214,7 +216,7 @@
                     class="form-control"
                     [(ngModel)]="competition.end_date"
                     name="end_date"
-                  />
+                    />
                 </div>
               </div>
             </section>
@@ -232,7 +234,7 @@
                     class="form-select"
                     [(ngModel)]="competition.timezone"
                     name="timezone"
-                  >
+                    >
                     <option [ngValue]="null">Zona horaria</option>
                     <option value="Europe/Madrid">Europe/Madrid</option>
                     <option value="Atlantic/Canary">Atlantic/Canary</option>
@@ -240,12 +242,16 @@
                 </div>
               </div>
 
-              <div class="mt-2" *ngIf="selectedCenter">
-                <small class="text-muted">
-                  Seleccionado: {{ selectedCenter.name }}
-                  <span *ngIf="selectedZone"> - {{ selectedZone.name }}</span>
-                </small>
-              </div>
+              @if (selectedCenter) {
+                <div class="mt-2">
+                  <small class="text-muted">
+                    Seleccionado: {{ selectedCenter.name }}
+                    @if (selectedZone) {
+                      <span> - {{ selectedZone.name }}</span>
+                    }
+                  </small>
+                </div>
+              }
             </section>
 
             <!-- Organización -->
@@ -260,7 +266,7 @@
                     placeholder="Nombre o club"
                     [(ngModel)]="competition.organizer_name"
                     name="organizer_name"
-                  />
+                    />
                 </div>
                 <div class="col-12 col-sm-6 col-md-3">
                   <label class="form-label" for="orgEmail">Email</label>
@@ -271,7 +277,7 @@
                     placeholder="correo@ejemplo.com"
                     [(ngModel)]="competition.organizer_email"
                     name="organizer_email"
-                  />
+                    />
                 </div>
                 <div class="col-12 col-sm-6 col-md-3">
                   <label class="form-label" for="orgPhone">Teléfono</label>
@@ -282,7 +288,7 @@
                     placeholder="+34 600 000 000"
                     [(ngModel)]="competition.organizer_phone"
                     name="organizer_phone"
-                  />
+                    />
                 </div>
               </div>
             </section>
@@ -311,7 +317,7 @@
                     placeholder="https://..."
                     [(ngModel)]="competition.rules_url"
                     name="rules_url"
-                  />
+                    />
                 </div>
 
                 <div class="col-12 col-sm-6">
@@ -322,7 +328,7 @@
                     placeholder="Trofeos, material..."
                     [(ngModel)]="competition.prizes"
                     name="prizes"
-                  />
+                    />
                 </div>
 
                 <div class="col-12">
@@ -332,7 +338,7 @@
                       type="checkbox"
                       [(ngModel)]="competition.allow_draws"
                       name="allow_draws"
-                    />
+                      />
                     <span class="ms-2">Permitir empates</span>
                   </label>
                 </div>
@@ -347,7 +353,7 @@
                         class="form-control"
                         [(ngModel)]="competition.points_win"
                         name="points_win"
-                      />
+                        />
                     </div>
                     <div>
                       <label class="form-label" for="ptsDraw">Puntos por empate</label>
@@ -357,7 +363,7 @@
                         class="form-control"
                         [(ngModel)]="competition.points_draw"
                         name="points_draw"
-                      />
+                        />
                     </div>
                     <div>
                       <label class="form-label" for="ptsLoss">Puntos por derrota</label>
@@ -367,26 +373,30 @@
                         class="form-control"
                         [(ngModel)]="competition.points_loss"
                         name="points_loss"
-                      />
+                        />
                     </div>
                   </div>
                 </div>
               </div>
             </section>
 
-            <div class="alert alert-danger py-2 px-3 small" *ngIf="error">
-              {{ error }}
-            </div>
-            <div class="alert alert-success py-2 px-3 small" *ngIf="success">
-              Cambios preparados correctamente.
-            </div>
+            @if (error) {
+              <div class="alert alert-danger py-2 px-3 small">
+                {{ error }}
+              </div>
+            }
+            @if (success) {
+              <div class="alert alert-success py-2 px-3 small">
+                Cambios preparados correctamente.
+              </div>
+            }
 
             <button
               type="button"
               class="btn btn-primary w-100 py-2 fw-semibold"
               (click)="save()"
               [disabled]="saving"
-            >
+              >
               {{ saving ? 'Guardando...' : 'Guardar competición' }}
             </button>
           </div>

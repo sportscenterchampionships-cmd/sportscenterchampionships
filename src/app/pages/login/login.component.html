@@ -5,9 +5,11 @@
       <p class="small text-muted m-0">Accede a tus equipos, ligas y partidos</p>
     </div>
 
-    <div *ngIf="error" class="alert alert-danger py-2 px-3 small" role="alert">
-      {{ error }}
-    </div>
+    @if (error) {
+      <div class="alert alert-danger py-2 px-3 small" role="alert">
+        {{ error }}
+      </div>
+    }
 
     <form (ngSubmit)="loginWithEmail()">
       <div class="mb-3">
@@ -20,7 +22,7 @@
           name="email"
           autocomplete="email"
           placeholder="tu@email.com"
-        />
+          />
       </div>
 
       <div class="mb-3">
@@ -33,14 +35,14 @@
           name="password"
           autocomplete="current-password"
           placeholder="••••••••"
-        />
+          />
       </div>
 
       <button
         type="submit"
         class="btn btn-primary w-100 py-2 fw-semibold"
         [disabled]="loading"
-      >
+        >
         {{ loading ? 'Entrando...' : 'Entrar' }}
       </button>
     </form>
@@ -51,7 +53,7 @@
         type="button"
         class="btn btn-link p-0 align-baseline register-link"
         (click)="goToOnboarding()"
-      >
+        >
         Darse de alta
       </button>
     </p>

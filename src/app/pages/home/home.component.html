@@ -26,20 +26,21 @@
     </div>
 
     <div class="sports-grid">
-      <article
-        *ngFor="let sport of sports"
-        class="sport-card app-card"
-        (click)="onSelectSport(sport)"
-      >
-        <div
-          class="sport-image"
-          [style.backgroundImage]="'url(' + sport.image + ')'"
-        ></div>
-        <div class="sport-body" [ngClass]="sport.colorClass">
-          <h3 class="sport-title fw-bold mb-1">{{ sport.name }}</h3>
-          <span class="sport-meta">{{ sport.nextEventLabel }}</span>
-        </div>
-      </article>
+      @for (sport of sports; track sport) {
+        <article
+          class="sport-card app-card"
+          (click)="onSelectSport(sport)"
+          >
+          <div
+            class="sport-image"
+            [style.backgroundImage]="'url(' + sport.image + ')'"
+          ></div>
+          <div class="sport-body" [ngClass]="sport.colorClass">
+            <h3 class="sport-title fw-bold mb-1">{{ sport.name }}</h3>
+            <span class="sport-meta">{{ sport.nextEventLabel }}</span>
+          </div>
+        </article>
+      }
     </div>
   </div>
 </section>
@@ -51,7 +52,9 @@
     <p class="text-muted mb-3">⚡ Reglas rápidas</p>
 
     <ul class="rules-list">
-      <li *ngFor="let rule of rules">{{ rule }}</li>
+      @for (rule of rules; track rule) {
+        <li>{{ rule }}</li>
+      }
     </ul>
   </div>
 </section>

@@ -1,18 +1,17 @@
-<article
-  *ngIf="game"
-  class="next-game-card app-card"
-  (click)="onOpenGame()"
->
-  <img
-    [src]="getGameImage(game.sport_name || '')"
-    class="next-game-img"
-    [alt]="'Pista de ' + (game.sport_name || 'partido')"
-  />
-
-  <div class="next-game-overlay">
-    <div class="next-game-info">
-      <span
-        class="badge-status mb-1"
+@if (game) {
+  <article
+    class="next-game-card app-card"
+    (click)="onOpenGame()"
+    >
+    <img
+      [src]="getGameImage(game.sport_name || '')"
+      class="next-game-img"
+      [alt]="'Pista de ' + (game.sport_name || 'partido')"
+      />
+    <div class="next-game-overlay">
+      <div class="next-game-info">
+        <span
+          class="badge-status mb-1"
         [ngClass]="
           game.status === 'completed'
             ? 'badge-completed'
@@ -20,43 +19,47 @@
               ? 'badge-scheduled'
               : 'badge-pending'
         "
-      >
-        {{ game.status || 'unplanned' }}
-      </span>
-
-      <div class="matchup fw-bold">
-        {{ game.team1?.name || 'Equipo 1' }} vs {{ game.team2?.name || 'Equipo 2' }}
+          >
+          {{ game.status || 'unplanned' }}
+        </span>
+        <div class="matchup fw-bold">
+          {{ game.team1?.name || 'Equipo 1' }} vs {{ game.team2?.name || 'Equipo 2' }}
+        </div>
+        @if (game.date) {
+          <div class="meta-line">
+            {{ game.date | date: 'dd MMM · HH:mm' }}
+          </div>
+        }
+        @if (game.location) {
+          <div class="meta-line">
+            📍 {{ game.location }}
+          </div>
+        }
+        @if (game.status === 'completed' && game.result) {
+          <div class="result-box mt-2">
+            <div class="result-title">Resultado oficial</div>
+            <div class="result-score">{{ game.result }}</div>
+          </div>
+        }
+        @if (game.status === 'scheduled') {
+          <button
+            type="button"
+            class="btn btn-sm btn-light mt-2 fw-semibold"
+            (click)="onOpenGame($event)"
+            >
+            Introducir resultado
+          </button>
+        }
+        @if (!game.status) {
+          <button
+            type="button"
+            class="btn btn-sm btn-primary mt-2 fw-semibold"
+            (click)="onOpenGame($event)"
+            >
+            Planificar partido
+          </button>
+        }
       </div>
-
-      <div class="meta-line" *ngIf="game.date">
-        {{ game.date | date: 'dd MMM · HH:mm' }}
-      </div>
-      <div class="meta-line" *ngIf="game.location">
-        📍 {{ game.location }}
-      </div>
-
-      <div *ngIf="game.status === 'completed' && game.result" class="result-box mt-2">
-        <div class="result-title">Resultado oficial</div>
-        <div class="result-score">{{ game.result }}</div>
-      </div>
-
-      <button
-        *ngIf="game.status === 'scheduled'"
-        type="button"
-        class="btn btn-sm btn-light mt-2 fw-semibold"
-        (click)="onOpenGame($event)"
-      >
-        Introducir resultado
-      </button>
-
-      <button
-        *ngIf="!game.status"
-        type="button"
-        class="btn btn-sm btn-primary mt-2 fw-semibold"
-        (click)="onOpenGame($event)"
-      >
-        Planificar partido
-      </button>
     </div>
-  </div>
-</article>
+  </article>
+}

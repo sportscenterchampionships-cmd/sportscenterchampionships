@@ -3,119 +3,120 @@
   <div class="container-fluid d-flex align-items-center">
     <!-- ☰ HAMBURGUESA (solo móvil) -->
     <!-- <button
-      class="navbar-toggler d-lg-none me-2"
-      type="button"
-      data-bs-toggle="collapse"
-      data-bs-target="#mainNavbar"
+    class="navbar-toggler d-lg-none me-2"
+    type="button"
+    data-bs-toggle="collapse"
+    data-bs-target="#mainNavbar"
     >
-      <span class="navbar-toggler-icon"></span>
-    </button> -->
+    <span class="navbar-toggler-icon"></span>
+  </button> -->
 
-    <!-- LOGO (solo desktop) -->
-    <a class="navbar-brand fw-bold d-none d-lg-block" href="#">
-      Sports Championships
-    </a>
+  <!-- LOGO (solo desktop) -->
+  <a class="navbar-brand fw-bold d-none d-lg-block" href="#">
+    Sports Championships
+  </a>
 
-    <!-- ESPACIADOR -->
-    <div class="flex-grow-1"></div>
+  <!-- ESPACIADOR -->
+  <div class="flex-grow-1"></div>
 
-    <!-- MÓVIL: Logout + Avatar / Login -->
-    <div class="d-lg-none d-flex align-items-center gap-2">
-      <ng-container *ngIf="user$ | async as user; else showLogin">
-        <button
-          class="btn btn-light btn-sm rounded-pill fw-bold"
-          (click)="logout()"
+  <!-- MÓVIL: Logout + Avatar / Login -->
+  <div class="d-lg-none d-flex align-items-center gap-2">
+    @if (user$ | async; as user) {
+      <button
+        class="btn btn-light btn-sm rounded-pill fw-bold"
+        (click)="logout()"
         >
-          Logout
-        </button>
-        <img
+        Logout
+      </button>
+      <img
           [src]="
             user.user_metadata?.avatar_url || 'assets/images/default-avatar.png'
           "
-          alt="avatar"
-          class="user-avatar"
+        alt="avatar"
+        class="user-avatar"
         />
-      </ng-container>
-
-      <ng-template #showLogin>
-        <button
-          class="btn btn-light btn-sm rounded-pill fw-bold"
-          (click)="login()"
+    } @else {
+      <button
+        class="btn btn-light btn-sm rounded-pill fw-bold"
+        (click)="login()"
         >
-          Login
-        </button>
-      </ng-template>
-    </div>
+        Login
+      </button>
+    }
+
+  </div>
+  @if (user$ | async; as user) {
     <li
-    class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
-    *ngIf="user$ | async as user"
-  >
-    <button
-      class="btn btn-light btn-sm rounded-pill fw-bold"
-      (click)="logout()"
-    >
-      Logout
-    </button>
-    <img
+      class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
+      >
+      <button
+        class="btn btn-light btn-sm rounded-pill fw-bold"
+        (click)="logout()"
+        >
+        Logout
+      </button>
+      <img
       [src]="
         user.user_metadata?.avatar_url ||
         'assets/images/default-avatar.jpg'
       "
-      alt="avatar"
-      class="user-avatar"
-    />
-  </li>
-  <li
-    class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
-    *ngIf="(user$ | async) === null"
-  >
-    <button
-      class="btn btn-light btn-sm rounded-pill fw-bold"
-      (click)="login()"
-    >
-      Login
-    </button>
-  </li>
-    <!-- MENÚ PRINCIPAL -->
-    <!-- <div class="collapse navbar-collapse" id="mainNavbar">
-      <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center">
-        <li class="nav-item"><a class="nav-link" href="#">Inicio</a></li>
-        <li class="nav-item"><a class="nav-link" href="#">Campeonatos</a></li>
-        <li class="nav-item"><a class="nav-link" href="#">Equipos</a></li>
-        <li class="nav-item"><a class="nav-link" href="#">Resultados</a></li>
-
-        <!-- DESKTOP: Avatar + Logout --
-        <li
-          class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
-          *ngIf="user$ | async as user"
+        alt="avatar"
+        class="user-avatar"
+        />
+    </li>
+  }
+  @if ((user$ | async) === null) {
+    <li
+      class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
+      >
+      <button
+        class="btn btn-light btn-sm rounded-pill fw-bold"
+        (click)="login()"
         >
-          <button
-            class="btn btn-light btn-sm rounded-pill fw-bold"
-            (click)="logout()"
-          >
-            Logout
-          </button>
-          <img
+        Login
+      </button>
+    </li>
+  }
+  <!-- MENÚ PRINCIPAL -->
+  <!-- <div class="collapse navbar-collapse" id="mainNavbar">
+  <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center">
+    <li class="nav-item"><a class="nav-link" href="#">Inicio</a></li>
+    <li class="nav-item"><a class="nav-link" href="#">Campeonatos</a></li>
+    <li class="nav-item"><a class="nav-link" href="#">Equipos</a></li>
+    <li class="nav-item"><a class="nav-link" href="#">Resultados</a></li>
+
+    <!-- DESKTOP: Avatar + Logout --
+    <li
+      class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
+      *ngIf="user$ | async as user"
+      >
+      <button
+        class="btn btn-light btn-sm rounded-pill fw-bold"
+        (click)="logout()"
+        >
+        Logout
+      </button>
+      <img
             [src]="
               user.user_metadata?.avatar_url ||
               'assets/images/default-avatar.jpg'
             "
-            alt="avatar"
-            class="user-avatar"
-          />
-        </li>
-        <li
-          class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
-          *ngIf="(user$ | async) === null"
+        alt="avatar"
+        class="user-avatar"
+        />
+    </li>
+    <li
+      class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
+      *ngIf="(user$ | async) === null"
+      >
+      <button
+        class="btn btn-light btn-sm rounded-pill fw-bold"
+        (click)="login()"
         >
-          <button
-            class="btn btn-light btn-sm rounded-pill fw-bold"
-            (click)="login()"
-          >
-            Login
-          </button>
-        </li>
-      </ul>
-    </div> -->
-  </div>
+        Login
+      </button>
+    </li>
+  </ul>
+</div> -->
+</div>
 </nav>

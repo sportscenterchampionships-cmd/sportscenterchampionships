@@ -4,59 +4,60 @@
     <small class="text-muted">Indica los días y franjas habituales del equipo para facilitar los partidos.</small>
   </div>
 
-  <div class="day-card" *ngFor="let day of days">
-    <div class="day-header">
-      <span class="day-name">{{ day.label }}</span>
-
-      <label class="switch" [attr.aria-label]="'Activar ' + day.label">
-        <input
-          type="checkbox"
-          [(ngModel)]="day.enabled"
-          (ngModelChange)="onChange()"
-          [name]="'enabled-' + day.key"
-        />
-        <span class="slider"></span>
-      </label>
-    </div>
-
-    <div class="day-times" *ngIf="day.enabled">
-      <div class="time-block">
-        <span class="block-label">Mañana</span>
-        <div class="time-row">
+  @for (day of days; track day) {
+    <div class="day-card">
+      <div class="day-header">
+        <span class="day-name">{{ day.label }}</span>
+        <label class="switch" [attr.aria-label]="'Activar ' + day.label">
           <input
-            type="time"
-            [(ngModel)]="day.morning.start"
+            type="checkbox"
+            [(ngModel)]="day.enabled"
             (ngModelChange)="onChange()"
-            [name]="'m-start-' + day.key"
-          />
-          <span class="sep">–</span>
-          <input
-            type="time"
-            [(ngModel)]="day.morning.end"
-            (ngModelChange)="onChange()"
-            [name]="'m-end-' + day.key"
-          />
-        </div>
+            [name]="'enabled-' + day.key"
+            />
+          <span class="slider"></span>
+        </label>
       </div>
-
-      <div class="time-block">
-        <span class="block-label">Tarde</span>
-        <div class="time-row">
-          <input
-            type="time"
-            [(ngModel)]="day.afternoon.start"
-            (ngModelChange)="onChange()"
-            [name]="'a-start-' + day.key"
-          />
-          <span class="sep">–</span>
-          <input
-            type="time"
-            [(ngModel)]="day.afternoon.end"
-            (ngModelChange)="onChange()"
-            [name]="'a-end-' + day.key"
-          />
+      @if (day.enabled) {
+        <div class="day-times">
+          <div class="time-block">
+            <span class="block-label">Mañana</span>
+            <div class="time-row">
+              <input
+                type="time"
+                [(ngModel)]="day.morning.start"
+                (ngModelChange)="onChange()"
+                [name]="'m-start-' + day.key"
+                />
+              <span class="sep">–</span>
+              <input
+                type="time"
+                [(ngModel)]="day.morning.end"
+                (ngModelChange)="onChange()"
+                [name]="'m-end-' + day.key"
+                />
+            </div>
+          </div>
+          <div class="time-block">
+            <span class="block-label">Tarde</span>
+            <div class="time-row">
+              <input
+                type="time"
+                [(ngModel)]="day.afternoon.start"
+                (ngModelChange)="onChange()"
+                [name]="'a-start-' + day.key"
+                />
+              <span class="sep">–</span>
+              <input
+                type="time"
+                [(ngModel)]="day.afternoon.end"
+                (ngModelChange)="onChange()"
+                [name]="'a-end-' + day.key"
+                />
+            </div>
+          </div>
         </div>
-      </div>
+      }
     </div>
-  </div>
+  }
 </section>

@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -9,7 +9,7 @@ import { BackButtonComponent } from '../../components/back-button/back-button.co
 @Component({
   selector: 'app-games-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, GameCardComponent, BackButtonComponent],
+  imports: [FormsModule, GameCardComponent, BackButtonComponent],
   templateUrl: './games-list.component.html',
   styleUrls: ['./games-list.component.css'],
 })

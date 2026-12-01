@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -31,7 +31,7 @@ const LEVELS = ['Principiante', 'Intermedio', 'Avanzado', 'Competición'];
 @Component({
   selector: 'app-team-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, TeamAvailabilityComponent, BackButtonComponent, SportCenterComponent],
+  imports: [FormsModule, TeamAvailabilityComponent, BackButtonComponent, SportCenterComponent],
   templateUrl: './team-form.component.html',
   styleUrls: ['./team-form.component.css'],
 })

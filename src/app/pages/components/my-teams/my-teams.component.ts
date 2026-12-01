@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, Input, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Team } from '../../../models/app.interface';
@@ -7,7 +7,7 @@ import { TeamCardComponent } from '../team-card/team-card.component';
 @Component({
   selector: 'app-my-teams',
   standalone: true,
-  imports: [CommonModule, TeamCardComponent],
+  imports: [TeamCardComponent],
   templateUrl: './my-teams.component.html',
   styleUrl: './my-teams.component.css',
 })

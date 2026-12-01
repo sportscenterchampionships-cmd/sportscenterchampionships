@@ -1,39 +1,44 @@
 <div class="sports-selector-grid mb-3">
-  <div
-    class="sport-slot"
-    *ngFor="let sport of sports"
-  >
+  @for (sport of sports; track sport) {
     <div
-      class="sport-card app-card"
-      [class.selected]="sport.selected"
-      [class.disabled]="sport.disabled"
-      (click)="toggleSport(sport)"
-    >
+      class="sport-slot"
+      >
       <div
-        class="sport-image"
-        [style.backgroundImage]="'url(' + sport.image + ')'"
-      ></div>
-
-      <div class="sport-body" [ngClass]="sport.color">
-        <span class="sport-name">{{ sport.name }}</span>
-        <span class="sport-badge" *ngIf="sport.disabled">Pronto</span>
-        <span class="sport-badge active-badge" *ngIf="sport.selected && !sport.disabled">✓</span>
+        class="sport-card app-card"
+        [class.selected]="sport.selected"
+        [class.disabled]="sport.disabled"
+        (click)="toggleSport(sport)"
+        >
+        <div
+          class="sport-image"
+          [style.backgroundImage]="'url(' + sport.image + ')'"
+        ></div>
+        <div class="sport-body" [ngClass]="sport.color">
+          <span class="sport-name">{{ sport.name }}</span>
+          @if (sport.disabled) {
+            <span class="sport-badge">Pronto</span>
+          }
+          @if (sport.selected && !sport.disabled) {
+            <span class="sport-badge active-badge">✓</span>
+          }
+        </div>
       </div>
+      @if (sport.selected && showLevel && !sport.disabled) {
+        <div class="level-box mt-2">
+          <label class="form-label small text-muted mb-1" [for]="'level-' + sport.key">
+            Nivel en {{ sport.name }}
+          </label>
+          <input
+            [id]="'level-' + sport.key"
+            type="text"
+            class="form-control form-control-sm"
+            placeholder="Ej. Intermedio, 2.5..."
+            [(ngModel)]="sport.level"
+            (ngModelChange)="onLevelChange()"
+            [name]="'level-' + sport.key"
+            />
+        </div>
+      }
     </div>
-
-    <div *ngIf="sport.selected && showLevel && !sport.disabled" class="level-box mt-2">
-      <label class="form-label small text-muted mb-1" [for]="'level-' + sport.key">
-        Nivel en {{ sport.name }}
-      </label>
-      <input
-        [id]="'level-' + sport.key"
-        type="text"
-        class="form-control form-control-sm"
-        placeholder="Ej. Intermedio, 2.5..."
-        [(ngModel)]="sport.level"
-        (ngModelChange)="onLevelChange()"
-        [name]="'level-' + sport.key"
-      />
-    </div>
-  </div>
+  }
 </div>

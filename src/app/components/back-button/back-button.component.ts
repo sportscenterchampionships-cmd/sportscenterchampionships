@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, Input } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { NavigationService } from '../../services/core/navigation.service';
@@ -6,7 +6,7 @@ import { NavigationService } from '../../services/core/navigation.service';
 @Component({
   selector: 'app-back-button',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './back-button.component.html',
   styleUrls: ['./back-button.component.css'],
 })

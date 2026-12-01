@@ -14,7 +14,7 @@
       placeholder="Nombre del campeonato"
       [(ngModel)]="filters.name"
       name="name"
-    />
+      />
 
     <select class="form-select" [(ngModel)]="filters.sport" name="sport">
       <option value="">Deporte</option>
@@ -43,69 +43,76 @@
       placeholder="Centro deportivo"
       [(ngModel)]="filters.center"
       name="center"
-    />
+      />
 
     <button type="submit" class="btn btn-primary filter-submit fw-semibold">
       Buscar
     </button>
   </form>
 
-  <div
-    *ngIf="feedbackMessage"
-    class="alert mt-3 py-2 px-3 small"
-    [ngClass]="feedbackType === 'error' ? 'alert-danger' : 'alert-success'"
-  >
-    {{ feedbackMessage }}
-  </div>
+  @if (feedbackMessage) {
+    <div
+      class="alert mt-3 py-2 px-3 small"
+      [ngClass]="feedbackType === 'error' ? 'alert-danger' : 'alert-success'"
+      >
+      {{ feedbackMessage }}
+    </div>
+  }
 
-  <div class="results mt-4" *ngIf="results.length > 0">
-    <h2 class="h6 fw-bold text-muted mb-2">Resultados</h2>
-    <ul class="results-list">
-      <li *ngFor="let c of results">
-        <div class="competition app-card p-3">
-          <div class="card-slot">
-            <app-competition-card [competition]="c"></app-competition-card>
-          </div>
-
-          <div class="actions">
-            <input
-              *ngIf="c.is_private"
-              class="form-control code-input"
-              [attr.name]="'code-' + c.id"
-              [(ngModel)]="accessCodes[c.id!]"
-              maxlength="6"
-              inputmode="numeric"
-              pattern="\d{6}"
-              placeholder="Código (6)"
-            />
-            <button
-              type="button"
-              class="btn btn-primary join-btn fw-semibold"
-              [disabled]="!c.is_open"
-              (click)="requestJoin(c)"
-            >
-              {{
-                c.is_open
+  @if (results.length > 0) {
+    <div class="results mt-4">
+      <h2 class="h6 fw-bold text-muted mb-2">Resultados</h2>
+      <ul class="results-list">
+        @for (c of results; track c) {
+          <li>
+            <div class="competition app-card p-3">
+              <div class="card-slot">
+                <app-competition-card [competition]="c"></app-competition-card>
+              </div>
+              <div class="actions">
+                @if (c.is_private) {
+                  <input
+                    class="form-control code-input"
+                    [attr.name]="'code-' + c.id"
+                    [(ngModel)]="accessCodes[c.id!]"
+                    maxlength="6"
+                    inputmode="numeric"
+                    pattern="\d{6}"
+                    placeholder="Código (6)"
+                    />
+                }
+                <button
+                  type="button"
+                  class="btn btn-primary join-btn fw-semibold"
+                  [disabled]="!c.is_open"
+                  (click)="requestJoin(c)"
+                  >
+                  {{
+                  c.is_open
                   ? (c.is_private ? 'Solicitar con código' : 'Solicitar inscripción')
                   : 'Inscripción cerrada'
-              }}
-            </button>
-          </div>
-        </div>
-      </li>
-    </ul>
-  </div>
+                  }}
+                </button>
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  }
 
-  <div class="empty app-card p-4 mt-4 text-center" *ngIf="results.length === 0">
-    <p class="fw-semibold mb-1">
-      {{ hasSearched ? 'No se han encontrado campeonatos' : 'Busca un campeonato' }}
-    </p>
-    <small class="text-muted">
-      {{
+  @if (results.length === 0) {
+    <div class="empty app-card p-4 mt-4 text-center">
+      <p class="fw-semibold mb-1">
+        {{ hasSearched ? 'No se han encontrado campeonatos' : 'Busca un campeonato' }}
+      </p>
+      <small class="text-muted">
+        {{
         hasSearched
-          ? 'Prueba cambiando algún filtro de deporte, nivel o centro.'
-          : 'Usa los filtros para encontrar ligas o torneos disponibles.'
-      }}
-    </small>
-  </div>
+        ? 'Prueba cambiando algún filtro de deporte, nivel o centro.'
+        : 'Usa los filtros para encontrar ligas o torneos disponibles.'
+        }}
+      </small>
+    </div>
+  }
 </section>

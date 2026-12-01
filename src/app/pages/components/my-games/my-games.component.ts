@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, Input, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Game } from '../../../models/app.interface';
@@ -7,7 +7,7 @@ import { GameCardComponent } from '../game-card/game-card.component';
 @Component({
   selector: 'app-my-games',
   standalone: true,
-  imports: [CommonModule, GameCardComponent],
+  imports: [GameCardComponent],
   templateUrl: './my-games.component.html',
   styleUrl: './my-games.component.css',
 })

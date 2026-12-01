@@ -14,7 +14,7 @@
       placeholder="Nombre del equipo"
       [(ngModel)]="filters.name"
       name="name"
-    />
+      />
 
     <select class="form-select" [(ngModel)]="filters.sport" name="sport">
       <option value="">Deporte</option>
@@ -37,45 +37,53 @@
       placeholder="Centro deportivo"
       [(ngModel)]="filters.center"
       name="center"
-    />
+      />
 
     <button type="submit" class="btn btn-primary filter-submit fw-semibold">
       Buscar
     </button>
   </form>
 
-  <div *ngIf="feedbackMessage" class="alert alert-success mt-3 py-2 px-3 small" role="status">
-    {{ feedbackMessage }}
-  </div>
+  @if (feedbackMessage) {
+    <div class="alert alert-success mt-3 py-2 px-3 small" role="status">
+      {{ feedbackMessage }}
+    </div>
+  }
 
-  <div class="results mt-4" *ngIf="results.length > 0">
-    <h2 class="h6 fw-bold text-muted mb-2">Resultados</h2>
-    <ul class="results-list">
-      <li *ngFor="let team of results" class="team app-card p-3">
-        <div class="card-slot">
-          <app-team-card [team]="team"></app-team-card>
-        </div>
-        <button
-          type="button"
-          class="btn btn-primary join-btn fw-semibold"
-          (click)="requestJoin(team)"
-        >
-          Solicitar unirme
-        </button>
-      </li>
-    </ul>
-  </div>
+  @if (results.length > 0) {
+    <div class="results mt-4">
+      <h2 class="h6 fw-bold text-muted mb-2">Resultados</h2>
+      <ul class="results-list">
+        @for (team of results; track team) {
+          <li class="team app-card p-3">
+            <div class="card-slot">
+              <app-team-card [team]="team"></app-team-card>
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary join-btn fw-semibold"
+              (click)="requestJoin(team)"
+              >
+              Solicitar unirme
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
 
-  <div class="empty app-card p-4 mt-4 text-center" *ngIf="results.length === 0">
-    <p class="fw-semibold mb-1">
-      {{ hasSearched ? 'No se han encontrado equipos' : 'Busca un equipo' }}
-    </p>
-    <small class="text-muted">
-      {{
+  @if (results.length === 0) {
+    <div class="empty app-card p-4 mt-4 text-center">
+      <p class="fw-semibold mb-1">
+        {{ hasSearched ? 'No se han encontrado equipos' : 'Busca un equipo' }}
+      </p>
+      <small class="text-muted">
+        {{
         hasSearched
-          ? 'Prueba cambiando algún filtro de deporte, nivel o centro.'
-          : 'Usa los filtros para encontrar un equipo disponible.'
-      }}
-    </small>
-  </div>
+        ? 'Prueba cambiando algún filtro de deporte, nivel o centro.'
+        : 'Usa los filtros para encontrar un equipo disponible.'
+        }}
+      </small>
+    </div>
+  }
 </section>

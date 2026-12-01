@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SportCenter } from '../../models/app.interface';
@@ -7,7 +7,7 @@ import { BackButtonComponent } from '../../components/back-button/back-button.co
 @Component({
   selector: 'app-sports-center-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackButtonComponent],
+  imports: [FormsModule, BackButtonComponent],
   templateUrl: './sports-center-form.component.html',
   styleUrls: ['./sports-center-form.component.css'],
 })
