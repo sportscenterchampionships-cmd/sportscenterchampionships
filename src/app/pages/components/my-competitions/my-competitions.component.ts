@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, Input, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -8,7 +8,7 @@ import { CompetitionCardComponent } from '../competition-card/competition-card.c
 @Component({
   selector: 'app-my-competitions',
   standalone: true,
-  imports: [CommonModule, FormsModule, CompetitionCardComponent],
+  imports: [FormsModule, CompetitionCardComponent],
   templateUrl: './my-competitions.component.html',
   styleUrl: './my-competitions.component.css',
 })

@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { NotificationComponent } from '../components/notification/notification.component';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
@@ -7,7 +7,7 @@ import { Notification } from '../../models/app.interface';
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [CommonModule, NotificationComponent, BackButtonComponent],
+  imports: [NotificationComponent, BackButtonComponent],
   templateUrl: './notifications.component.html',
   styleUrls: ['./notifications.component.css'],
 })

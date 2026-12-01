@@ -17,7 +17,7 @@
           [(ngModel)]="teamFilter"
           name="teamFilter"
           (ngModelChange)="applyFilters()"
-        />
+          />
       </div>
 
       <div class="col-6 col-md-4">
@@ -26,7 +26,7 @@
           [(ngModel)]="sportFilter"
           name="sportFilter"
           (ngModelChange)="applyFilters()"
-        >
+          >
           <option value="">Deporte (todos)</option>
           <option value="padel">Pádel</option>
           <option value="tennis">Tenis</option>
@@ -43,7 +43,7 @@
           [(ngModel)]="clubFilter"
           name="clubFilter"
           (ngModelChange)="applyFilters()"
-        />
+          />
       </div>
 
       <div class="col-6 col-md-4">
@@ -52,7 +52,7 @@
           [(ngModel)]="statusFilter"
           name="statusFilter"
           (ngModelChange)="applyFilters()"
-        >
+          >
           <option value="">Estado (todos)</option>
           <option value="scheduled">Programado</option>
           <option value="pending">Pendiente</option>
@@ -67,7 +67,7 @@
           [(ngModel)]="dateFilter"
           name="dateFilter"
           (ngModelChange)="applyFilters()"
-        />
+          />
       </div>
 
       <div class="col-12 col-md-4 d-flex gap-2">
@@ -76,7 +76,7 @@
           [(ngModel)]="sortBy"
           name="sortBy"
           (ngModelChange)="applyFilters()"
-        >
+          >
           <option value="date">Ordenar por fecha</option>
           <option value="status">Ordenar por estado</option>
         </select>
@@ -86,7 +86,7 @@
           [(ngModel)]="sortDir"
           name="sortDir"
           (ngModelChange)="applyFilters()"
-        >
+          >
           <option value="asc">Asc</option>
           <option value="desc">Desc</option>
         </select>
@@ -94,15 +94,16 @@
     </div>
   </form>
 
-  <div class="games-grid" *ngIf="filteredGames.length > 0; else emptyGames">
-    <app-game-card
-      *ngFor="let game of filteredGames"
-      [game]="game"
-      (click)="onOpenGame(game)"
-    ></app-game-card>
-  </div>
-
-  <ng-template #emptyGames>
+  @if (filteredGames.length > 0) {
+    <div class="games-grid">
+      @for (game of filteredGames; track game) {
+        <app-game-card
+          [game]="game"
+          (click)="onOpenGame(game)"
+        ></app-game-card>
+      }
+    </div>
+  } @else {
     <div class="empty-card app-card p-4 text-center">
       <p class="mb-1 fw-bold">No hay partidos con esos filtros</p>
       <small class="text-muted d-block mb-3">
@@ -112,5 +113,6 @@
         Limpiar filtros
       </button>
     </div>
-  </ng-template>
+  }
+
 </section>

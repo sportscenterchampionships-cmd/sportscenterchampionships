@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, EventEmitter, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
@@ -16,7 +16,7 @@ export interface TeamFilters {
 @Component({
   selector: 'app-team-join',
   standalone: true,
-  imports: [CommonModule, FormsModule, BackButtonComponent, TeamCardComponent],
+  imports: [FormsModule, BackButtonComponent, TeamCardComponent],
   templateUrl: 'team-join.component.html',
   styleUrls: ['team-join.component.css'],
 })

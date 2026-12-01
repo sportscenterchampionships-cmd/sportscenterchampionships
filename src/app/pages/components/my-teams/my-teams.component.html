@@ -9,7 +9,7 @@
           title="Crear equipo"
           aria-label="Crear equipo"
           (click)="onCreateTeam()"
-        >
+          >
           <img class="button-icon" src="assets/icons/team-new.png" alt="Nuevo equipo" />
         </button>
 
@@ -19,17 +19,19 @@
           title="Unirse a equipo"
           aria-label="Unirse a equipo"
           (click)="onJoinTeam()"
-        >
+          >
           <img class="button-icon" src="assets/icons/team-add.png" alt="Unirse a equipo" />
         </button>
       </div>
     </div>
 
-    <div class="my-teams-scroll" *ngIf="teams && teams.length > 0; else emptyTeams">
-      <app-team-card *ngFor="let team of teams" [team]="team"></app-team-card>
-    </div>
-
-    <ng-template #emptyTeams>
+    @if (teams && teams.length > 0) {
+      <div class="my-teams-scroll">
+        @for (team of teams; track team) {
+          <app-team-card [team]="team"></app-team-card>
+        }
+      </div>
+    } @else {
       <div class="empty-card app-card p-3">
         <div class="empty-info">
           <p class="mb-1 fw-semibold">No tienes equipos</p>
@@ -38,6 +40,7 @@
           </small>
         </div>
       </div>
-    </ng-template>
+    }
+
   </div>
 </section>

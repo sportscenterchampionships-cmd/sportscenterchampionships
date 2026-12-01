@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DayAvailability } from '../../models/app.interface';
@@ -16,7 +16,7 @@ const INITIAL_DAYS: DayAvailability[] = [
 @Component({
   selector: 'app-team-availability',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './team-availability.component.html',
   styleUrls: ['./team-availability.component.css'],
 })

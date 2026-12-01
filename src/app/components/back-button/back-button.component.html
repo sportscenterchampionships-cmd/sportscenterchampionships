@@ -4,5 +4,7 @@
       <polyline points="15 18 9 12 15 6"></polyline>
     </svg>
   </span>
-  <span class="label" *ngIf="!iconOnly">{{ label }}</span>
+  @if (!iconOnly) {
+    <span class="label">{{ label }}</span>
+  }
 </button>

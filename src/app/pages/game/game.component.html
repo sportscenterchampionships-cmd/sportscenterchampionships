@@ -4,14 +4,18 @@
     <h1 class="h4 fw-bold title m-0">{{ pageTitle }}</h1>
   </header>
 
-  <div *ngIf="statusError" class="alert alert-danger py-2 px-3 small mb-3">
-    {{ statusError }}
-  </div>
-  <div *ngIf="statusMessage" class="alert alert-success py-2 px-3 small mb-3">
-    {{ statusMessage }}
-  </div>
+  @if (statusError) {
+    <div class="alert alert-danger py-2 px-3 small mb-3">
+      {{ statusError }}
+    </div>
+  }
+  @if (statusMessage) {
+    <div class="alert alert-success py-2 px-3 small mb-3">
+      {{ statusMessage }}
+    </div>
+  }
 
-  <ng-container *ngIf="game; else noGame">
+  @if (game) {
     <section class="hero app-card mb-3">
       <img
         [src]="
@@ -22,17 +26,18 @@
               : 'assets/images/default-field.jpg'
         "
         [alt]="'Pista de ' + (game.sport_name || 'partido')"
-      />
+        />
       <div class="overlay">
         <div class="teams">{{ game.team1?.name || 'Equipo 1' }} vs {{ game.team2?.name || 'Equipo 2' }}</div>
         <div class="meta">
-          <span *ngIf="game.date">{{ game.date | date: 'EEE d MMM · HH:mm' }}</span>
+          @if (game.date) {
+            <span>{{ game.date | date: 'EEE d MMM · HH:mm' }}</span>
+          }
           <span>📍 {{ game.location || 'Por definir' }}</span>
           <span>Nivel: {{ game.level || '-' }}</span>
         </div>
       </div>
     </section>
-
     <section class="details app-card p-3 mb-3">
       <div class="detail-row">
         <span class="label">ID</span>
@@ -58,182 +63,193 @@
         <span class="label">Ubicación</span>
         <span class="value">{{ game.location || '-' }}</span>
       </div>
-      <div class="detail-row" *ngIf="game.result">
-        <span class="label">Resultado</span>
-        <span class="value">{{ game.result }}</span>
-      </div>
-      <div class="detail-row" *ngIf="game.team1?.captain_phone">
-        <span class="label">Teléfono capitán (Equipo 1)</span>
-        <span class="value">{{ game.team1?.captain_phone }}</span>
-      </div>
-      <div class="detail-row" *ngIf="game.team2?.captain_phone">
-        <span class="label">Teléfono capitán (Equipo 2)</span>
-        <span class="value">{{ game.team2?.captain_phone }}</span>
-      </div>
+      @if (game.result) {
+        <div class="detail-row">
+          <span class="label">Resultado</span>
+          <span class="value">{{ game.result }}</span>
+        </div>
+      }
+      @if (game.team1?.captain_phone) {
+        <div class="detail-row">
+          <span class="label">Teléfono capitán (Equipo 1)</span>
+          <span class="value">{{ game.team1?.captain_phone }}</span>
+        </div>
+      }
+      @if (game.team2?.captain_phone) {
+        <div class="detail-row">
+          <span class="label">Teléfono capitán (Equipo 2)</span>
+          <span class="value">{{ game.team2?.captain_phone }}</span>
+        </div>
+      }
     </section>
-
-    <div class="actions mb-3" *ngIf="isPlanned() && !hasLocation()">
-      <button type="button" class="btn btn-primary w-100 py-2 fw-semibold" (click)="toggleAvailabilityPanel()">
-        {{ showAvailabilityPanel() ? 'Ocultar disponibilidad y propuesta' : 'Ver disponibilidad y proponer pista' }}
-      </button>
-    </div>
-
-    <section *ngIf="showPlanning()" class="app-card p-3 mb-3 planning">
-      <h2 class="h6 fw-bold mb-1">Planificar partido</h2>
-      <p class="info small text-muted mb-2">
-        Consulta la disponibilidad habitual para acordar día y franja. La reserva de pista se gestiona fuera de la app.
-      </p>
-
-      <div class="days scroller-x mb-2">
-        <button
-          type="button"
-          *ngFor="let day of availability()"
-          [disabled]="!day.enabled"
-          [class.active]="day.key === selectedDayKey()"
-          (click)="selectDay(day)"
-        >
-          {{ day.label }}
+    @if (isPlanned() && !hasLocation()) {
+      <div class="actions mb-3">
+        <button type="button" class="btn btn-primary w-100 py-2 fw-semibold" (click)="toggleAvailabilityPanel()">
+          {{ showAvailabilityPanel() ? 'Ocultar disponibilidad y propuesta' : 'Ver disponibilidad y proponer pista' }}
         </button>
       </div>
-
-      <div class="slots">
-        <label class="slot">
-          <input type="radio" name="slot" (change)="pickTime('morning')" />
-          <span>Mañana: {{ selectedMorningStart }} - {{ selectedMorningEnd }}</span>
-        </label>
-        <label class="slot">
-          <input type="radio" name="slot" (change)="pickTime('afternoon')" />
-          <span>Tarde: {{ selectedAfternoonStart }} - {{ selectedAfternoonEnd }}</span>
-        </label>
-      </div>
-    </section>
-
-    <section *ngIf="showReservation()" class="app-card p-3 mb-3 reservation">
-      <h2 class="h6 fw-bold mb-2">Proponer centro, pista y horario</h2>
-      <div class="row g-2">
-        <div class="col-12 col-sm-6">
-          <label class="form-label small text-muted">Centro</label>
-          <select
-            class="form-select"
-            [ngModel]="selectedCenterId"
-            (ngModelChange)="onCenterChange($event)"
-            name="centerSelect"
-          >
-            <option [ngValue]="null">Selecciona centro</option>
-            <option *ngFor="let c of centers" [ngValue]="c.id">{{ c.name }}</option>
-          </select>
+    }
+    @if (showPlanning()) {
+      <section class="app-card p-3 mb-3 planning">
+        <h2 class="h6 fw-bold mb-1">Planificar partido</h2>
+        <p class="info small text-muted mb-2">
+          Consulta la disponibilidad habitual para acordar día y franja. La reserva de pista se gestiona fuera de la app.
+        </p>
+        <div class="days scroller-x mb-2">
+          @for (day of availability(); track day) {
+            <button
+              type="button"
+              [disabled]="!day.enabled"
+              [class.active]="day.key === selectedDayKey()"
+              (click)="selectDay(day)"
+              >
+              {{ day.label }}
+            </button>
+          }
         </div>
-
-        <div class="col-12 col-sm-6">
-          <label class="form-label small text-muted">Pista</label>
-          <select
-            class="form-select"
-            [disabled]="!selectedCenterId"
-            [(ngModel)]="selectedCourt"
-            name="courtSelect"
-          >
-            <option [ngValue]="null">Selecciona pista</option>
-            <option *ngFor="let p of (selectedCenterId ? courtsByCenter[selectedCenterId] : [])" [ngValue]="p">
-              {{ p }}
-            </option>
-          </select>
+        <div class="slots">
+          <label class="slot">
+            <input type="radio" name="slot" (change)="pickTime('morning')" />
+            <span>Mañana: {{ selectedMorningStart }} - {{ selectedMorningEnd }}</span>
+          </label>
+          <label class="slot">
+            <input type="radio" name="slot" (change)="pickTime('afternoon')" />
+            <span>Tarde: {{ selectedAfternoonStart }} - {{ selectedAfternoonEnd }}</span>
+          </label>
         </div>
-
-        <div class="col-6">
-          <label class="form-label small text-muted">Día</label>
-          <input
-            type="date"
-            class="form-control"
-            [ngModel]="selectedReservationDate"
-            (ngModelChange)="onReservationDateChange($event)"
-            name="resDate"
-          />
+      </section>
+    }
+    @if (showReservation()) {
+      <section class="app-card p-3 mb-3 reservation">
+        <h2 class="h6 fw-bold mb-2">Proponer centro, pista y horario</h2>
+        <div class="row g-2">
+          <div class="col-12 col-sm-6">
+            <label class="form-label small text-muted">Centro</label>
+            <select
+              class="form-select"
+              [ngModel]="selectedCenterId"
+              (ngModelChange)="onCenterChange($event)"
+              name="centerSelect"
+              >
+              <option [ngValue]="null">Selecciona centro</option>
+              @for (c of centers; track c) {
+                <option [ngValue]="c.id">{{ c.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="col-12 col-sm-6">
+            <label class="form-label small text-muted">Pista</label>
+            <select
+              class="form-select"
+              [disabled]="!selectedCenterId"
+              [(ngModel)]="selectedCourt"
+              name="courtSelect"
+              >
+              <option [ngValue]="null">Selecciona pista</option>
+              @for (p of (selectedCenterId ? courtsByCenter[selectedCenterId] : []); track p) {
+                <option [ngValue]="p">
+                  {{ p }}
+                </option>
+              }
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small text-muted">Día</label>
+            <input
+              type="date"
+              class="form-control"
+              [ngModel]="selectedReservationDate"
+              (ngModelChange)="onReservationDateChange($event)"
+              name="resDate"
+              />
+          </div>
+          <div class="col-6">
+            <label class="form-label small text-muted">Hora</label>
+            <input
+              type="time"
+              class="form-control"
+              [ngModel]="selectedReservationTime"
+              (ngModelChange)="onReservationTimeChange($event)"
+              name="resTime"
+              />
+          </div>
         </div>
-
-        <div class="col-6">
-          <label class="form-label small text-muted">Hora</label>
-          <input
-            type="time"
-            class="form-control"
-            [ngModel]="selectedReservationTime"
-            (ngModelChange)="onReservationTimeChange($event)"
-            name="resTime"
-          />
-        </div>
-      </div>
-
-      <button type="button" class="btn btn-primary w-100 mt-3 py-2 fw-semibold" (click)="sendReservationToRival()">
-        Enviar propuesta al rival
-      </button>
-      <small class="text-muted d-block mt-2">
-        La reserva efectiva de pista se realiza fuera de la app.
-      </small>
-    </section>
-
-    <section *ngIf="showResultEntry()" class="app-card p-3 mb-3 result">
-      <h2 class="h6 fw-bold mb-2">Introducir resultado</h2>
-
-      <div *ngIf="sportKey === 'padel' || sportKey === 'tennis'" class="sets">
-        <label class="bestof">
-          <span class="small text-muted">Mejor de:</span>
-          <select
-            class="form-select form-select-sm w-auto"
-            [ngModel]="bestOf()"
-            (ngModelChange)="onBestOfChange($event)"
-            name="bestOfSelect"
-          >
-            <option [ngValue]="3">3 sets</option>
-            <option [ngValue]="5">5 sets</option>
-          </select>
-        </label>
-
-        <div class="set-row" *ngFor="let s of setScores(); let i = index">
-          <span class="set-label small fw-semibold">Set {{ i + 1 }}</span>
-          <input
-            class="form-control score"
-            type="number"
-            min="0"
-            max="7"
-            placeholder="Eq. 1"
-            [(ngModel)]="setScores()[i].team1"
-            [name]="'set' + i + 't1'"
-          />
-          <input
-            class="form-control score"
-            type="number"
-            min="0"
-            max="7"
-            placeholder="Eq. 2"
-            [(ngModel)]="setScores()[i].team2"
-            [name]="'set' + i + 't2'"
-          />
-        </div>
-
-        <button type="button" class="btn btn-primary w-100 mt-2 py-2 fw-semibold" (click)="saveResult()">
-          Guardar y enviar validación al rival
+        <button type="button" class="btn btn-primary w-100 mt-3 py-2 fw-semibold" (click)="sendReservationToRival()">
+          Enviar propuesta al rival
         </button>
-      </div>
-
-      <div *ngIf="sportKey !== 'padel' && sportKey !== 'tennis'" class="not-implemented">
-        Formato de resultado no implementado para este deporte.
-      </div>
-    </section>
-
-    <section *ngIf="showResultInfo()" class="app-card p-3 mb-3 result readonly">
-      <h2 class="h6 fw-bold mb-1">Resultado</h2>
-      <p class="small text-muted mb-2">
-        Resultado registrado para el partido.
-      </p>
-      <div class="result-view">
-        <strong>{{ game.result || '-' }}</strong>
-      </div>
-    </section>
-  </ng-container>
-
-  <ng-template #noGame>
+        <small class="text-muted d-block mt-2">
+          La reserva efectiva de pista se realiza fuera de la app.
+        </small>
+      </section>
+    }
+    @if (showResultEntry()) {
+      <section class="app-card p-3 mb-3 result">
+        <h2 class="h6 fw-bold mb-2">Introducir resultado</h2>
+        @if (sportKey === 'padel' || sportKey === 'tennis') {
+          <div class="sets">
+            <label class="bestof">
+              <span class="small text-muted">Mejor de:</span>
+              <select
+                class="form-select form-select-sm w-auto"
+                [ngModel]="bestOf()"
+                (ngModelChange)="onBestOfChange($event)"
+                name="bestOfSelect"
+                >
+                <option [ngValue]="3">3 sets</option>
+                <option [ngValue]="5">5 sets</option>
+              </select>
+            </label>
+            @for (s of setScores(); track s; let i = $index) {
+              <div class="set-row">
+                <span class="set-label small fw-semibold">Set {{ i + 1 }}</span>
+                <input
+                  class="form-control score"
+                  type="number"
+                  min="0"
+                  max="7"
+                  placeholder="Eq. 1"
+                  [(ngModel)]="setScores()[i].team1"
+                  [name]="'set' + i + 't1'"
+                  />
+                <input
+                  class="form-control score"
+                  type="number"
+                  min="0"
+                  max="7"
+                  placeholder="Eq. 2"
+                  [(ngModel)]="setScores()[i].team2"
+                  [name]="'set' + i + 't2'"
+                  />
+              </div>
+            }
+            <button type="button" class="btn btn-primary w-100 mt-2 py-2 fw-semibold" (click)="saveResult()">
+              Guardar y enviar validación al rival
+            </button>
+          </div>
+        }
+        @if (sportKey !== 'padel' && sportKey !== 'tennis') {
+          <div class="not-implemented">
+            Formato de resultado no implementado para este deporte.
+          </div>
+        }
+      </section>
+    }
+    @if (showResultInfo()) {
+      <section class="app-card p-3 mb-3 result readonly">
+        <h2 class="h6 fw-bold mb-1">Resultado</h2>
+        <p class="small text-muted mb-2">
+          Resultado registrado para el partido.
+        </p>
+        <div class="result-view">
+          <strong>{{ game.result || '-' }}</strong>
+        </div>
+      </section>
+    }
+  } @else {
     <div class="app-card p-4 text-center">
       <p class="fw-semibold mb-1">No se ha encontrado información del partido</p>
       <small class="text-muted">Vuelve al calendario o a tus partidos para abrir un encuentro.</small>
     </div>
-  </ng-template>
+  }
+
 </section>

@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { MyGamesComponent } from '../components/my-games/my-games.component';
@@ -10,7 +10,7 @@ import { Competition, Game, Player, Team } from '../../models/app.interface';
 @Component({
   selector: 'app-user-dashboard',
   standalone: true,
-  imports: [CommonModule, MyTeamsComponent, MyCompetitionsComponent, MyGamesComponent, FooterComponent],
+  imports: [MyTeamsComponent, MyCompetitionsComponent, MyGamesComponent, FooterComponent],
   templateUrl: './user-dashboard.component.html',
   styleUrls: ['./user-dashboard.component.css'],
 })

@@ -9,24 +9,26 @@
           title="Ver calendario"
           aria-label="Ver calendario"
           (click)="onOpenCalendar()"
-        >
+          >
           <img class="button-icon" src="assets/icons/calendar.png" alt="Calendario" />
         </button>
       </div>
     </div>
 
-    <div class="my-games-scroll" *ngIf="games && games.length > 0; else emptyGames">
-      <app-game-card *ngFor="let game of games" [game]="game"></app-game-card>
-    </div>
-
-    <ng-template #emptyGames>
+    @if (games && games.length > 0) {
+      <div class="my-games-scroll">
+        @for (game of games; track game) {
+          <app-game-card [game]="game"></app-game-card>
+        }
+      </div>
+    } @else {
       <div class="empty-card app-card">
         <div class="empty-card-body">
           <img
             class="empty-img"
             src="assets/images/sports-center.jpeg"
             alt="Sin partidos"
-          />
+            />
           <div class="empty-overlay">
             <div class="empty-info">
               <p class="mb-1 fw-bold">No tienes partidos</p>
@@ -37,6 +39,7 @@
           </div>
         </div>
       </div>
-    </ng-template>
+    }
+
   </div>
 </section>

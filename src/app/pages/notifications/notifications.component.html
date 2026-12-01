@@ -8,30 +8,33 @@
       </div>
     </div>
 
-    <button
-      *ngIf="notifications.length > 0"
-      type="button"
-      class="btn btn-sm btn-outline-secondary"
-      (click)="clearAll()"
-    >
-      Vaciar
-    </button>
+    @if (notifications.length > 0) {
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="clearAll()"
+        >
+        Vaciar
+      </button>
+    }
   </header>
 
-  <div *ngIf="notifications.length > 0; else empty">
-    <app-notification
-      *ngFor="let n of notifications; trackBy: trackById"
-      [notification]="n"
-      (delete)="onDelete($event)"
-    ></app-notification>
-  </div>
-
-  <ng-template #empty>
+  @if (notifications.length > 0) {
+    <div>
+      @for (n of notifications; track trackById($index, n)) {
+        <app-notification
+          [notification]="n"
+          (delete)="onDelete($event)"
+        ></app-notification>
+      }
+    </div>
+  } @else {
     <div class="app-card p-4 text-center" role="status">
       <p class="fw-semibold mb-1">No tienes notificaciones</p>
       <small class="text-muted">
         Aquí verás avisos cuando empiece una liga, entre un compañero o se proponga un resultado.
       </small>
     </div>
-  </ng-template>
+  }
+
 </section>

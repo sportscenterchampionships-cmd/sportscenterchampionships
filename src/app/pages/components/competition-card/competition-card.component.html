@@ -1,33 +1,38 @@
-<article
-  *ngIf="competition"
-  class="competition-card app-card"
-  [attr.aria-label]="'Ver competición ' + competition.name"
-  (click)="goToClassification()"
->
-  <button
-    *ngIf="isCreator"
-    type="button"
-    class="edit-btn"
-    aria-label="Editar competición"
-    title="Editar competición"
-    (click)="editCompetition($event)"
-  >
-    ✎
-  </button>
-
-  <div class="image-wrap">
-    <img
-      [src]="competition.banner_url || 'assets/images/sports-center.jpeg'"
-      [alt]="'Imagen de ' + competition.name"
-    />
-    <div class="competition-overlay">
-      <div class="competition-info">
-        <div class="name">{{ competition.name }}</div>
-        <div class="meta-row">
-          <span class="meta-tag" *ngIf="competition.status">{{ competition.status }}</span>
-          <span class="meta-tag" *ngIf="competition.start_date">{{ competition.start_date }}</span>
+@if (competition) {
+  <article
+    class="competition-card app-card"
+    [attr.aria-label]="'Ver competición ' + competition.name"
+    (click)="goToClassification()"
+    >
+    @if (isCreator) {
+      <button
+        type="button"
+        class="edit-btn"
+        aria-label="Editar competición"
+        title="Editar competición"
+        (click)="editCompetition($event)"
+        >
+        ✎
+      </button>
+    }
+    <div class="image-wrap">
+      <img
+        [src]="competition.banner_url || 'assets/images/sports-center.jpeg'"
+        [alt]="'Imagen de ' + competition.name"
+        />
+      <div class="competition-overlay">
+        <div class="competition-info">
+          <div class="name">{{ competition.name }}</div>
+          <div class="meta-row">
+            @if (competition.status) {
+              <span class="meta-tag">{{ competition.status }}</span>
+            }
+            @if (competition.start_date) {
+              <span class="meta-tag">{{ competition.start_date }}</span>
+            }
+          </div>
         </div>
       </div>
     </div>
-  </div>
-</article>
+  </article>
+}

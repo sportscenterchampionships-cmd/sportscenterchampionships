@@ -9,12 +9,12 @@
           role="button"
           tabindex="0"
           aria-label="Ver o editar perfil"
-        >
+          >
           <img
             [src]="displayAvatar"
             class="avatar"
             [alt]="'Avatar de ' + displayName"
-          />
+            />
           <div>
             <h1 class="h4 fw-bold greeting m-0">Hola, {{ displayName }}</h1>
             <span class="subtitle">Bienvenido de nuevo</span>
@@ -27,9 +27,11 @@
           (click)="goToNotifications()"
           title="Notificaciones"
           aria-label="Ir a notificaciones"
-        >
+          >
           🔔
-          <span class="notif-dot" *ngIf="player?.notifications !== false"></span>
+          @if (player?.notifications !== false) {
+            <span class="notif-dot"></span>
+          }
         </button>
       </header>
     </div>
