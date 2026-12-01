@@ -1,31 +1,64 @@
 import { Routes } from '@angular/router';
 import { HomeComponent } from './pages/home/home.component';
-import { UserProfileComponent } from './pages/user-profile/user-profile.component';
-import { LoginComponent } from './pages/login/login.component';
-import { UserDashboardComponent } from './pages/user-dashboard/user-dashboard.component';
-import { SportsCenterFormComponent } from './pages/sports-center-form/sports-center-form.component';
-import { TeamFormComponent } from './pages/team-form/team-form.component';
-import { CompetitionFormComponent } from './pages/competition-form/competition-form.component';
-import { ClassificationComponent } from './pages/classification/classification.component';
-import { TeamJoinComponent } from './pages/team-join/team-join.component';
-import { CompetitionJoinComponent } from './pages/competition-join/competition-join.component';
-import { NotificationsComponent } from './pages/notifications/notifications.component';
-import { GameComponent } from './pages/game/game.component';
-import { GamesListComponent } from './pages/games-list/games-list.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
-  { path: 'user-profile', component: UserProfileComponent, data: { backTo: '/dashboard' } },
-  { path: 'dashboard', component: UserDashboardComponent },
-  { path: 'login', component: LoginComponent, data: { backTo: '/' } },
-  { path: 'sports-center', component: SportsCenterFormComponent, data: { backTo: '/dashboard' } },
-  { path: 'team', component: TeamFormComponent, data: { backTo: '/dashboard' } },
-  { path: 'team/join', component: TeamJoinComponent, data: { backTo: '/dashboard' } },
-  { path: 'competition', component: CompetitionFormComponent, data: { backTo: '/dashboard' } },
-  { path: 'competition/join', component: CompetitionJoinComponent, data: { backTo: '/dashboard' } },
-  { path: 'classification/:id', component: ClassificationComponent },
-  { path: 'notifications', component: NotificationsComponent, data: { backTo: '/dashboard' } },
-  { path: 'game', component: GameComponent },
-  { path: 'games', component: GamesListComponent, data: { backTo: '/dashboard' } },
+  {
+    path: 'user-profile',
+    loadComponent: () => import('./pages/user-profile/user-profile.component').then(m => m.UserProfileComponent),
+    data: { backTo: '/dashboard' },
+  },
+  {
+    path: 'dashboard',
+    loadComponent: () => import('./pages/user-dashboard/user-dashboard.component').then(m => m.UserDashboardComponent),
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent),
+    data: { backTo: '/' },
+  },
+  {
+    path: 'sports-center',
+    loadComponent: () => import('./pages/sports-center-form/sports-center-form.component').then(m => m.SportsCenterFormComponent),
+    data: { backTo: '/dashboard' },
+  },
+  {
+    path: 'team',
+    loadComponent: () => import('./pages/team-form/team-form.component').then(m => m.TeamFormComponent),
+    data: { backTo: '/dashboard' },
+  },
+  {
+    path: 'team/join',
+    loadComponent: () => import('./pages/team-join/team-join.component').then(m => m.TeamJoinComponent),
+    data: { backTo: '/dashboard' },
+  },
+  {
+    path: 'competition',
+    loadComponent: () => import('./pages/competition-form/competition-form.component').then(m => m.CompetitionFormComponent),
+    data: { backTo: '/dashboard' },
+  },
+  {
+    path: 'competition/join',
+    loadComponent: () => import('./pages/competition-join/competition-join.component').then(m => m.CompetitionJoinComponent),
+    data: { backTo: '/dashboard' },
+  },
+  {
+    path: 'classification/:id',
+    loadComponent: () => import('./pages/classification/classification.component').then(m => m.ClassificationComponent),
+  },
+  {
+    path: 'notifications',
+    loadComponent: () => import('./pages/notifications/notifications.component').then(m => m.NotificationsComponent),
+    data: { backTo: '/dashboard' },
+  },
+  {
+    path: 'game',
+    loadComponent: () => import('./pages/game/game.component').then(m => m.GameComponent),
+  },
+  {
+    path: 'games',
+    loadComponent: () => import('./pages/games-list/games-list.component').then(m => m.GamesListComponent),
+    data: { backTo: '/dashboard' },
+  },
   { path: '**', redirectTo: '' },
 ];
