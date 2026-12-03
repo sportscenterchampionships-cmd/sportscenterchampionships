@@ -3,31 +3,18 @@
     <div class="section-header mb-2">
       <h2 class="h5 fw-bold m-0">Mis equipos</h2>
       <div class="actions">
-        <button
-          type="button"
-          class="action-btn"
-          title="Crear equipo"
-          aria-label="Crear equipo"
-          (click)="onCreateTeam()"
-          >
+        <a class="action-btn" routerLink="/team" title="Crear equipo" aria-label="Crear equipo">
           <img class="button-icon" src="assets/icons/team-new.png" alt="Nuevo equipo" />
-        </button>
-
-        <button
-          type="button"
-          class="action-btn"
-          title="Unirse a equipo"
-          aria-label="Unirse a equipo"
-          (click)="onJoinTeam()"
-          >
+        </a>
+        <a class="action-btn" routerLink="/team/join" title="Unirse a equipo" aria-label="Unirse a equipo">
           <img class="button-icon" src="assets/icons/team-add.png" alt="Unirse a equipo" />
-        </button>
+        </a>
       </div>
     </div>
 
-    @if (teams && teams.length > 0) {
+    @if (teams.length > 0) {
       <div class="my-teams-scroll">
-        @for (team of teams; track team) {
+        @for (team of teams; track team.id) {
           <app-team-card [team]="team"></app-team-card>
         }
       </div>

@@ -1,118 +1,67 @@
-<section class="games-list-section container py-3">
-  <header class="page-top-bar mb-3">
-    <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
-    <div>
-      <h1 class="h4 fw-bold m-0">Calendario de partidos</h1>
-      <small class="text-muted">Filtra por equipo, deporte, club o fecha</small>
-    </div>
-  </header>
-
-  <form class="filters app-card p-3 mb-3">
-    <div class="row g-2">
-      <div class="col-12 col-sm-6 col-md-4">
-        <input
-          class="form-control"
-          type="text"
-          placeholder="Filtrar por equipo"
-          [(ngModel)]="teamFilter"
-          name="teamFilter"
-          (ngModelChange)="applyFilters()"
-          />
+<section class="page-shell">
+  <div class="container">
+    <header class="page-top-bar">
+      <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
+      <div>
+        <h1 class="h4 fw-bold m-0">Mis partidos</h1>
+        <small class="text-muted">Próximos, pendientes y resultados</small>
       </div>
+    </header>
 
-      <div class="col-6 col-md-4">
-        <select
-          class="form-select"
-          [(ngModel)]="sportFilter"
-          name="sportFilter"
-          (ngModelChange)="applyFilters()"
-          >
-          <option value="">Deporte (todos)</option>
-          <option value="padel">Pádel</option>
-          <option value="tennis">Tenis</option>
-          <option value="basket">Baloncesto</option>
-          <option value="football">Fútbol</option>
-        </select>
-      </div>
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-9">
+        @if (error(); as e) {
+          <div class="alert alert-danger py-2 px-3 small" role="alert">{{ e }}</div>
+        }
 
-      <div class="col-6 col-md-4">
-        <input
-          class="form-control"
-          type="text"
-          placeholder="Filtrar por club o pista"
-          [(ngModel)]="clubFilter"
-          name="clubFilter"
-          (ngModelChange)="applyFilters()"
-          />
-      </div>
+        <div class="panel">
+          <div class="tabs-bar mb-2" role="tablist">
+            <button type="button" class="tab-btn" [class.active]="group() === ''" (click)="group.set('')">Todos</button>
+            <button type="button" class="tab-btn" [class.active]="group() === 'todo'" (click)="group.set('todo')">Por gestionar</button>
+            <button type="button" class="tab-btn" [class.active]="group() === 'upcoming'" (click)="group.set('upcoming')">Próximos</button>
+            <button type="button" class="tab-btn" [class.active]="group() === 'played'" (click)="group.set('played')">Jugados</button>
+            <button type="button" class="tab-btn" [class.active]="group() === 'rest'" (click)="group.set('rest')">Descansos</button>
+          </div>
+          <div class="row g-2">
+            <div class="col-12 col-md-5">
+              <input class="form-control" type="search" placeholder="Equipo o competición" [ngModel]="text()" (ngModelChange)="text.set($event)" name="text" aria-label="Buscar" />
+            </div>
+            <div class="col-6 col-md-3">
+              <select class="form-select" [ngModel]="sport()" (ngModelChange)="sport.set($event)" name="sport" aria-label="Deporte">
+                <option value="">Todos los deportes</option>
+                @for (s of sports; track s.key) {
+                  <option [value]="s.key">{{ s.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6 col-md-4">
+              <input class="form-control" type="search" placeholder="Club" [ngModel]="club()" (ngModelChange)="club.set($event)" name="club" aria-label="Club" />
+            </div>
+          </div>
+        </div>
 
-      <div class="col-6 col-md-4">
-        <select
-          class="form-select"
-          [(ngModel)]="statusFilter"
-          name="statusFilter"
-          (ngModelChange)="applyFilters()"
-          >
-          <option value="">Estado (todos)</option>
-          <option value="scheduled">Programado</option>
-          <option value="pending">Pendiente</option>
-          <option value="completed">Finalizado</option>
-        </select>
-      </div>
-
-      <div class="col-6 col-md-4">
-        <input
-          class="form-control"
-          type="date"
-          [(ngModel)]="dateFilter"
-          name="dateFilter"
-          (ngModelChange)="applyFilters()"
-          />
-      </div>
-
-      <div class="col-12 col-md-4 d-flex gap-2">
-        <select
-          class="form-select"
-          [(ngModel)]="sortBy"
-          name="sortBy"
-          (ngModelChange)="applyFilters()"
-          >
-          <option value="date">Ordenar por fecha</option>
-          <option value="status">Ordenar por estado</option>
-        </select>
-
-        <select
-          class="form-select sort-dir"
-          [(ngModel)]="sortDir"
-          name="sortDir"
-          (ngModelChange)="applyFilters()"
-          >
-          <option value="asc">Asc</option>
-          <option value="desc">Desc</option>
-        </select>
+        <div class="panel">
+          @for (v of filtered(); track v.game.id) {
+            <a class="row-item text-decoration-none text-reset" [routerLink]="['/game', v.game.id]">
+              <div class="grow">
+                <strong>{{ v.home.name }} vs {{ v.away.name }}</strong>
+                <small>
+                  {{ v.competition_name }} · J{{ v.game.round }} ·
+                  @if (v.game.result) { <b>{{ resultText(v.game.result) }}</b> }
+                  @else if (v.starts_at) { {{ dateTime(v.starts_at) }}@if (v.location) { · {{ v.location }} } }
+                  @else { semana del {{ date(v.game.week_start) }} }
+                </small>
+                @if (cta(v); as c) {
+                  <small class="text-primary fw-semibold">{{ c }} ›</small>
+                }
+              </div>
+              <span class="badge-status" [class]="badge(v.game.status)">{{ statusLabel[v.game.status] }}</span>
+            </a>
+          } @empty {
+            <p class="empty-state mb-0">{{ loading() ? 'Cargando...' : 'No hay partidos con esos filtros.' }}</p>
+          }
+        </div>
       </div>
     </div>
-  </form>
-
-  @if (filteredGames.length > 0) {
-    <div class="games-grid">
-      @for (game of filteredGames; track game) {
-        <app-game-card
-          [game]="game"
-          (click)="onOpenGame(game)"
-        ></app-game-card>
-      }
-    </div>
-  } @else {
-    <div class="empty-card app-card p-4 text-center">
-      <p class="mb-1 fw-bold">No hay partidos con esos filtros</p>
-      <small class="text-muted d-block mb-3">
-        Ajusta los filtros para ver resultados.
-      </small>
-      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="resetFilters()">
-        Limpiar filtros
-      </button>
-    </div>
-  }
-
+  </div>
 </section>

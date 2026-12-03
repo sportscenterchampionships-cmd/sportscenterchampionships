@@ -1,255 +1,290 @@
-<section class="game-page container py-3">
-  <header class="topbar mb-3">
-    <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
-    <h1 class="h4 fw-bold title m-0">{{ pageTitle }}</h1>
-  </header>
+<section class="page-shell">
+  <div class="container">
+    <header class="page-top-bar">
+      <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
+      <div>
+        <h1 class="h4 fw-bold m-0">Partido</h1>
+        <small class="text-muted">{{ detail()?.competition_name }}</small>
+      </div>
+    </header>
 
-  @if (statusError) {
-    <div class="alert alert-danger py-2 px-3 small mb-3">
-      {{ statusError }}
-    </div>
-  }
-  @if (statusMessage) {
-    <div class="alert alert-success py-2 px-3 small mb-3">
-      {{ statusMessage }}
-    </div>
-  }
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-8">
+        @if (error(); as e) {
+          <div class="alert alert-danger py-2 px-3 small" role="alert">{{ e }}</div>
+        }
+        @if (info(); as i) {
+          <div class="alert alert-success py-2 px-3 small" role="status">{{ i }}</div>
+        }
 
-  @if (game) {
-    <section class="hero app-card mb-3">
-      <img
-        [src]="
-          sportKey === 'tennis'
-            ? 'assets/images/sports/tennis/tennis-field-1.jpeg'
-            : sportKey === 'padel'
-              ? 'assets/images/sports/padel/padel-field-1.jpeg'
-              : 'assets/images/default-field.jpg'
-        "
-        [alt]="'Pista de ' + (game.sport_name || 'partido')"
-        />
-      <div class="overlay">
-        <div class="teams">{{ game.team1?.name || 'Equipo 1' }} vs {{ game.team2?.name || 'Equipo 2' }}</div>
-        <div class="meta">
-          @if (game.date) {
-            <span>{{ game.date | date: 'EEE d MMM · HH:mm' }}</span>
-          }
-          <span>📍 {{ game.location || 'Por definir' }}</span>
-          <span>Nivel: {{ game.level || '-' }}</span>
-        </div>
-      </div>
-    </section>
-    <section class="details app-card p-3 mb-3">
-      <div class="detail-row">
-        <span class="label">ID</span>
-        <span class="value">{{ game.id }}</span>
-      </div>
-      <div class="detail-row">
-        <span class="label">Deporte</span>
-        <span class="value">{{ game.sport_name || '-' }}</span>
-      </div>
-      <div class="detail-row">
-        <span class="label">Tipo</span>
-        <span class="value">{{ game.type ?? '-' }}</span>
-      </div>
-      <div class="detail-row">
-        <span class="label">Equipo 1</span>
-        <span class="value">{{ game.team1?.name || '-' }}</span>
-      </div>
-      <div class="detail-row">
-        <span class="label">Equipo 2</span>
-        <span class="value">{{ game.team2?.name || '-' }}</span>
-      </div>
-      <div class="detail-row">
-        <span class="label">Ubicación</span>
-        <span class="value">{{ game.location || '-' }}</span>
-      </div>
-      @if (game.result) {
-        <div class="detail-row">
-          <span class="label">Resultado</span>
-          <span class="value">{{ game.result }}</span>
-        </div>
-      }
-      @if (game.team1?.captain_phone) {
-        <div class="detail-row">
-          <span class="label">Teléfono capitán (Equipo 1)</span>
-          <span class="value">{{ game.team1?.captain_phone }}</span>
-        </div>
-      }
-      @if (game.team2?.captain_phone) {
-        <div class="detail-row">
-          <span class="label">Teléfono capitán (Equipo 2)</span>
-          <span class="value">{{ game.team2?.captain_phone }}</span>
-        </div>
-      }
-    </section>
-    @if (isPlanned() && !hasLocation()) {
-      <div class="actions mb-3">
-        <button type="button" class="btn btn-primary w-100 py-2 fw-semibold" (click)="toggleAvailabilityPanel()">
-          {{ showAvailabilityPanel() ? 'Ocultar disponibilidad y propuesta' : 'Ver disponibilidad y proponer pista' }}
-        </button>
-      </div>
-    }
-    @if (showPlanning()) {
-      <section class="app-card p-3 mb-3 planning">
-        <h2 class="h6 fw-bold mb-1">Planificar partido</h2>
-        <p class="info small text-muted mb-2">
-          Consulta la disponibilidad habitual para acordar día y franja. La reserva de pista se gestiona fuera de la app.
-        </p>
-        <div class="days scroller-x mb-2">
-          @for (day of availability(); track day) {
-            <button
-              type="button"
-              [disabled]="!day.enabled"
-              [class.active]="day.key === selectedDayKey()"
-              (click)="selectDay(day)"
-              >
-              {{ day.label }}
-            </button>
-          }
-        </div>
-        <div class="slots">
-          <label class="slot">
-            <input type="radio" name="slot" (change)="pickTime('morning')" />
-            <span>Mañana: {{ selectedMorningStart }} - {{ selectedMorningEnd }}</span>
-          </label>
-          <label class="slot">
-            <input type="radio" name="slot" (change)="pickTime('afternoon')" />
-            <span>Tarde: {{ selectedAfternoonStart }} - {{ selectedAfternoonEnd }}</span>
-          </label>
-        </div>
-      </section>
-    }
-    @if (showReservation()) {
-      <section class="app-card p-3 mb-3 reservation">
-        <h2 class="h6 fw-bold mb-2">Proponer centro, pista y horario</h2>
-        <div class="row g-2">
-          <div class="col-12 col-sm-6">
-            <label class="form-label small text-muted">Centro</label>
-            <select
-              class="form-select"
-              [ngModel]="selectedCenterId"
-              (ngModelChange)="onCenterChange($event)"
-              name="centerSelect"
-              >
-              <option [ngValue]="null">Selecciona centro</option>
-              @for (c of centers; track c) {
-                <option [ngValue]="c.id">{{ c.name }}</option>
-              }
-            </select>
-          </div>
-          <div class="col-12 col-sm-6">
-            <label class="form-label small text-muted">Pista</label>
-            <select
-              class="form-select"
-              [disabled]="!selectedCenterId"
-              [(ngModel)]="selectedCourt"
-              name="courtSelect"
-              >
-              <option [ngValue]="null">Selecciona pista</option>
-              @for (p of (selectedCenterId ? courtsByCenter[selectedCenterId] : []); track p) {
-                <option [ngValue]="p">
-                  {{ p }}
-                </option>
-              }
-            </select>
-          </div>
-          <div class="col-6">
-            <label class="form-label small text-muted">Día</label>
-            <input
-              type="date"
-              class="form-control"
-              [ngModel]="selectedReservationDate"
-              (ngModelChange)="onReservationDateChange($event)"
-              name="resDate"
-              />
-          </div>
-          <div class="col-6">
-            <label class="form-label small text-muted">Hora</label>
-            <input
-              type="time"
-              class="form-control"
-              [ngModel]="selectedReservationTime"
-              (ngModelChange)="onReservationTimeChange($event)"
-              name="resTime"
-              />
-          </div>
-        </div>
-        <button type="button" class="btn btn-primary w-100 mt-3 py-2 fw-semibold" (click)="sendReservationToRival()">
-          Enviar propuesta al rival
-        </button>
-        <small class="text-muted d-block mt-2">
-          La reserva efectiva de pista se realiza fuera de la app.
-        </small>
-      </section>
-    }
-    @if (showResultEntry()) {
-      <section class="app-card p-3 mb-3 result">
-        <h2 class="h6 fw-bold mb-2">Introducir resultado</h2>
-        @if (sportKey === 'padel' || sportKey === 'tennis') {
-          <div class="sets">
-            <label class="bestof">
-              <span class="small text-muted">Mejor de:</span>
-              <select
-                class="form-select form-select-sm w-auto"
-                [ngModel]="bestOf()"
-                (ngModelChange)="onBestOfChange($event)"
-                name="bestOfSelect"
-                >
-                <option [ngValue]="3">3 sets</option>
-                <option [ngValue]="5">5 sets</option>
-              </select>
-            </label>
-            @for (s of setScores(); track s; let i = $index) {
-              <div class="set-row">
-                <span class="set-label small fw-semibold">Set {{ i + 1 }}</span>
-                <input
-                  class="form-control score"
-                  type="number"
-                  min="0"
-                  max="7"
-                  placeholder="Eq. 1"
-                  [(ngModel)]="setScores()[i].team1"
-                  [name]="'set' + i + 't1'"
-                  />
-                <input
-                  class="form-control score"
-                  type="number"
-                  min="0"
-                  max="7"
-                  placeholder="Eq. 2"
-                  [(ngModel)]="setScores()[i].team2"
-                  [name]="'set' + i + 't2'"
-                  />
+        @if (detail(); as d) {
+          <!-- CABECERA -->
+          <div class="panel panel-hero">
+            <img class="cover" [src]="sport" alt="" />
+            <div class="cover-overlay">
+              <div class="chips mb-2">
+                <span class="chip chip-light">Jornada {{ d.game.round }}</span>
+                <span class="chip chip-light">Semana del {{ date(d.game.week_start) }}</span>
+                @if (d.game.leg === 2) {
+                  <span class="chip chip-light">Vuelta</span>
+                }
               </div>
-            }
-            <button type="button" class="btn btn-primary w-100 mt-2 py-2 fw-semibold" (click)="saveResult()">
-              Guardar y enviar validación al rival
-            </button>
+              <h1>{{ d.home.name }} <span class="opacity-75">vs</span> {{ d.away.name }}</h1>
+              <div><span class="badge-status" [class]="badge(d.game.status)">{{ statusLabel[d.game.status] }}</span></div>
+            </div>
           </div>
-        }
-        @if (sportKey !== 'padel' && sportKey !== 'tennis') {
-          <div class="not-implemented">
-            Formato de resultado no implementado para este deporte.
-          </div>
-        }
-      </section>
-    }
-    @if (showResultInfo()) {
-      <section class="app-card p-3 mb-3 result readonly">
-        <h2 class="h6 fw-bold mb-1">Resultado</h2>
-        <p class="small text-muted mb-2">
-          Resultado registrado para el partido.
-        </p>
-        <div class="result-view">
-          <strong>{{ game.result || '-' }}</strong>
-        </div>
-      </section>
-    }
-  } @else {
-    <div class="app-card p-4 text-center">
-      <p class="fw-semibold mb-1">No se ha encontrado información del partido</p>
-      <small class="text-muted">Vuelve al calendario o a tus partidos para abrir un encuentro.</small>
-    </div>
-  }
 
+          <div class="panel">
+            <dl class="kv">
+              <dt>Local</dt><dd>{{ d.home.name }}</dd>
+              <dt>Visitante</dt><dd>{{ d.away.name }}</dd>
+              @if (d.game.booking) {
+                <dt>Pista</dt>
+                <dd>
+                  {{ d.location }}<br />
+                  {{ dateTime(d.game.booking.starts_at) }}
+                  @if (!d.game.booking.accepted_at) { <span class="chip chip-warn ms-1">Pendiente de aceptar</span> }
+                  @else if (d.game.booking.accepted_by === 'auto') { <span class="chip ms-1">Aceptada automáticamente</span> }
+                </dd>
+              }
+              @if (d.game.result) {
+                <dt>Resultado</dt>
+                <dd>
+                  <span class="fw-bold">{{ resultText(d.game.result) }}</span>
+                  @if (winnerName(); as w) { · gana {{ w }} }
+                  @if (d.game.result.confirmed_by === 'auto') { <span class="chip ms-1">Confirmado automáticamente</span> }
+                  @if (d.game.result.confirmed_by === 'organizer') { <span class="chip ms-1">Fijado por el organizador</span> }
+                </dd>
+              }
+            </dl>
+          </div>
+
+          <!-- QUÉ TOCA AHORA -->
+          <div class="panel">
+            <h2 class="panel-title">Siguiente paso</h2>
+            @switch (d.game.status) {
+              @case ('scheduled') {
+                @if (has('propose_booking')) {
+                  <p class="mb-0">Eres el equipo <strong>local</strong>: reserva pista por tu cuenta en el club que prefieras, dentro del horario común, y regístrala aquí para que el rival la acepte.</p>
+                } @else {
+                  <p class="mb-0">El equipo local debe reservar la pista y registrarla en la app. Te avisaremos cuando lo haga.</p>
+                }
+                @if (d.game.flags.last_booking_rejection) {
+                  <p class="small text-muted mt-2 mb-0">Última reserva rechazada: «{{ d.game.flags.last_booking_rejection }}»</p>
+                }
+              }
+              @case ('booking_proposed') {
+                @if (has('accept_booking')) {
+                  <p class="mb-0">El equipo local ha reservado pista. Acepta la reserva o recházala si no te viene bien.</p>
+                } @else {
+                  <p class="mb-0">Esperando a que el rival acepte la reserva.</p>
+                }
+                @if (autoBookingAt; as at) {
+                  <p class="small text-muted mt-2 mb-0">Si no hay respuesta, se dará por aceptada el {{ at }}.</p>
+                }
+              }
+              @case ('booked') {
+                <p class="mb-0">Reserva confirmada. Después de jugar, cualquiera de los dos equipos puede introducir el resultado.</p>
+              }
+              @case ('result_reported') {
+                @if (has('confirm_result')) {
+                  <p class="mb-0">El rival ha informado del resultado. Confírmalo o discútelo.</p>
+                } @else {
+                  <p class="mb-0">Resultado enviado. Falta la confirmación del rival.</p>
+                }
+                @if (autoResultAt; as at) {
+                  <p class="small text-muted mt-2 mb-0">Si no hay respuesta, se dará por bueno el {{ at }}.</p>
+                }
+              }
+              @case ('disputed') {
+                <p class="mb-0">Hay desacuerdo con el resultado. Decide el organizador de la competición: ponte en contacto con él.</p>
+                @if (d.game.result?.dispute_reason) {
+                  <p class="small text-muted mt-2 mb-0">Motivo: «{{ d.game.result?.dispute_reason }}»</p>
+                }
+              }
+              @case ('no_show_reported') {
+                <p class="mb-0">Se ha denunciado una incomparecencia. El organizador debe confirmarla.</p>
+              }
+              @case ('finished') {
+                <p class="mb-0">Partido cerrado. El resultado cuenta para la clasificación.</p>
+              }
+              @case ('walkover') {
+                <p class="mb-0">Derrota por incomparecencia (0-6 0-6) para el equipo que no se presentó.</p>
+              }
+              @case ('rest') {
+                <p class="mb-0">Este partido no se juega: el rival se ha dado de baja y esa jornada se descansa.</p>
+              }
+            }
+          </div>
+
+          <!-- PROPONER RESERVA (local) -->
+          @if (has('propose_booking')) {
+            <div class="panel">
+              <h2 class="panel-title">{{ d.game.booking ? 'Cambiar la reserva' : 'Informar de la reserva' }}</h2>
+
+              @if (suggestions().length) {
+                <p class="small text-muted mb-1">Horarios en los que los dos equipos estáis disponibles:</p>
+                <div class="chips mb-3">
+                  @for (s of suggestions(); track s.label) {
+                    <button type="button" class="chip chip-info" (click)="useSuggestion(s)">{{ s.label }}</button>
+                  }
+                </div>
+              } @else {
+                <div class="alert alert-warning py-2 px-3 small">Vuestras disponibilidades no coinciden esta semana: poneos de acuerdo con el rival (teléfono más abajo).</div>
+              }
+
+              <div class="row g-2">
+                <div class="col-12">
+                  <label class="form-label" for="bCenter">Club</label>
+                  <select id="bCenter" class="form-select" [(ngModel)]="booking.centerId" name="bCenter">
+                    <option value="">Otro club (escríbelo abajo)</option>
+                    @for (c of centers(); track c.id) {
+                      <option [value]="c.id">{{ c.name }} ({{ c.city }})</option>
+                    }
+                  </select>
+                </div>
+                @if (!booking.centerId) {
+                  <div class="col-12">
+                    <input class="form-control" placeholder="Nombre del club" [(ngModel)]="booking.centerName" name="bCenterName" aria-label="Nombre del club" />
+                  </div>
+                }
+                <div class="col-12 col-md-4">
+                  <label class="form-label" for="bCourt">Pista</label>
+                  <input id="bCourt" class="form-control" placeholder="Ej. Pista 3" [(ngModel)]="booking.court" name="bCourt" />
+                </div>
+                <div class="col-7 col-md-4">
+                  <label class="form-label" for="bDate">Día</label>
+                  <input id="bDate" type="date" class="form-control" [min]="minDate" [(ngModel)]="booking.date" name="bDate" />
+                </div>
+                <div class="col-5 col-md-4">
+                  <label class="form-label" for="bTime">Hora</label>
+                  <input id="bTime" type="time" class="form-control" [(ngModel)]="booking.time" name="bTime" />
+                </div>
+              </div>
+              <button class="btn btn-primary w-100 mt-3 fw-semibold" type="button" [disabled]="busy()" (click)="proposeBooking()">Enviar reserva al rival</button>
+            </div>
+          }
+
+          <!-- RESPONDER RESERVA (visitante) -->
+          @if (has('accept_booking')) {
+            <div class="panel">
+              <h2 class="panel-title">Reserva propuesta</h2>
+              <p class="mb-3"><strong>{{ d.location }}</strong><br />{{ dateTime(d.game.booking!.starts_at) }}</p>
+              <button class="btn btn-primary w-100 fw-semibold mb-3" type="button" [disabled]="busy()" (click)="accept()">Aceptar reserva</button>
+              <label class="form-label" for="rReason">¿No te viene bien? Cuéntale por qué (opcional)</label>
+              <textarea id="rReason" rows="2" class="form-control mb-2" [(ngModel)]="rejectReason" name="rReason" placeholder="Ej. Ese día no podemos, ¿el jueves?"></textarea>
+              <button class="btn btn-outline-danger w-100" type="button" [disabled]="busy()" (click)="reject()">Rechazar reserva</button>
+            </div>
+          }
+
+          <!-- INTRODUCIR RESULTADO -->
+          @if (has('report_result')) {
+            <div class="panel">
+              <h2 class="panel-title">Introducir resultado</h2>
+              <p class="small text-muted">Al mejor de 3 sets. El tercer set puede ser un súper tie-break a 10. El rival tendrá que confirmarlo.</p>
+              <div class="set-grid">
+                <span></span>
+                <span class="team-col">{{ d.home.name }}</span>
+                <span class="team-col">{{ d.away.name }}</span>
+                @for (s of sets; track $index) {
+                  <span class="small text-muted">{{ $index === 2 ? 'Set 3 / súper TB' : 'Set ' + ($index + 1) }}</span>
+                  <input type="number" min="0" max="30" class="form-control" [(ngModel)]="s.home" [name]="'sh' + $index" [attr.aria-label]="'Juegos de ' + d.home.name + ' en el set ' + ($index + 1)" />
+                  <input type="number" min="0" max="30" class="form-control" [(ngModel)]="s.away" [name]="'sa' + $index" [attr.aria-label]="'Juegos de ' + d.away.name + ' en el set ' + ($index + 1)" />
+                }
+              </div>
+              @if (setsCheck; as c) {
+                <p class="small mt-2 mb-0" [class.text-danger]="!c.ok" [class.text-success]="c.ok">
+                  {{ c.ok ? 'Resultado válido: ' + c.setsHome + '-' + c.setsAway + ' en sets' : c.error }}
+                </p>
+              }
+              <button class="btn btn-primary w-100 mt-3 fw-semibold" type="button" [disabled]="busy() || !setsCheck?.ok" (click)="reportResult()">Informar resultado</button>
+            </div>
+          }
+
+          <!-- CONFIRMAR / DISCUTIR -->
+          @if (has('confirm_result')) {
+            <div class="panel">
+              <h2 class="panel-title">Resultado informado por el rival</h2>
+              <div class="score-line mb-3">{{ resultText(d.game.result) }}</div>
+              <button class="btn btn-primary w-100 fw-semibold mb-3" type="button" [disabled]="busy()" (click)="confirmResult()">Confirmar resultado</button>
+              <label class="form-label" for="dReason">¿No estás de acuerdo? Explícalo (opcional)</label>
+              <textarea id="dReason" rows="2" class="form-control mb-2" [(ngModel)]="disputeReason" name="dReason"></textarea>
+              <button class="btn btn-outline-danger w-100" type="button" [disabled]="busy()" (click)="disputeResult()">Discutir resultado</button>
+            </div>
+          }
+
+          <!-- CONTACTO Y PROBLEMAS -->
+          @if (d.my_team_id) {
+            <div class="panel">
+              <h2 class="panel-title">Contacto</h2>
+              <dl class="kv">
+                @if (rival(); as r) {
+                  <dt>Rival</dt>
+                  <dd>
+                    {{ r.name }}
+                    @if (d.rival_phone) { · <a [href]="'tel:' + d.rival_phone">{{ d.rival_phone }}</a> } @else { <span class="text-muted">(sin teléfono)</span> }
+                  </dd>
+                }
+                <dt>Organizador</dt>
+                <dd>
+                  {{ d.competition.organizer_name }} ·
+                  <a [href]="'mailto:' + d.competition.organizer_email">{{ d.competition.organizer_email }}</a> ·
+                  <a [href]="'tel:' + d.competition.organizer_phone">{{ d.competition.organizer_phone }}</a>
+                </dd>
+              </dl>
+              @if (has('report_no_show')) {
+                <button class="btn btn-outline-danger btn-sm mt-3" type="button" [disabled]="busy()" (click)="noShow()">El rival no se ha presentado</button>
+              }
+            </div>
+          }
+
+          <!-- ORGANIZADOR -->
+          @if (d.is_organizer && d.game.status !== 'rest') {
+            <div class="panel">
+              <h2 class="panel-title">Panel del organizador</h2>
+
+              @if (has('confirm_no_show')) {
+                <div class="alert alert-warning small">Incomparecencia denunciada. Si la confirmas, el equipo ausente pierde 0-6 0-6.</div>
+                <div class="d-flex gap-2 mb-3">
+                  <button class="btn btn-primary fw-semibold flex-fill" type="button" [disabled]="busy()" (click)="confirmNoShow()">Confirmar</button>
+                  <button class="btn btn-outline-secondary flex-fill" type="button" [disabled]="busy()" (click)="rejectNoShow()">Rechazar</button>
+                </div>
+              }
+
+              <p class="small text-muted">Fijar o corregir el resultado (resuelve disputas y sobrescribe lo anterior).</p>
+              <div class="set-grid mb-2">
+                <span></span>
+                <span class="team-col">{{ d.home.name }}</span>
+                <span class="team-col">{{ d.away.name }}</span>
+                @for (s of orgSets; track $index) {
+                  <span class="small text-muted">{{ $index === 2 ? 'Set 3 / súper TB' : 'Set ' + ($index + 1) }}</span>
+                  <input type="number" min="0" max="30" class="form-control" [(ngModel)]="s.home" [name]="'oh' + $index" [attr.aria-label]="'Juegos de ' + d.home.name + ' en el set ' + ($index + 1)" />
+                  <input type="number" min="0" max="30" class="form-control" [(ngModel)]="s.away" [name]="'oa' + $index" [attr.aria-label]="'Juegos de ' + d.away.name + ' en el set ' + ($index + 1)" />
+                }
+              </div>
+              <div class="mb-2">
+                <label class="form-label" for="oWalk">O dar derrota por incomparecencia a:</label>
+                <select id="oWalk" class="form-select" [(ngModel)]="orgWalkover" name="oWalk">
+                  <option value="">Nadie (usar los sets de arriba)</option>
+                  <option value="home">{{ d.home.name }}</option>
+                  <option value="away">{{ d.away.name }}</option>
+                </select>
+              </div>
+              <button class="btn btn-primary w-100 fw-semibold" type="button" [disabled]="busy() || (!orgWalkover && !orgFilledSets.length)" (click)="organizerSet()">Fijar resultado</button>
+            </div>
+          }
+
+          <!-- LÍNEA DE TIEMPO -->
+          <div class="panel">
+            <h2 class="panel-title">Seguimiento</h2>
+            <ol class="timeline mb-0">
+              @for (s of timeline(); track s.label) {
+                <li [class]="s.cls">{{ s.label }}</li>
+              }
+            </ol>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
 </section>

@@ -1,76 +1,41 @@
-<section class="sport-center-selector container py-2">
-  <div class="d-flex align-items-center justify-content-between mb-2">
-    <h3 class="m-0">Seleccionar centro</h3>
-  </div>
+<section class="sport-center-selector py-2">
+  <label class="form-label" for="centerSelect">{{ label }}{{ optional ? ' (opcional)' : ' *' }}</label>
 
-  <form class="row g-2 mb-3" (ngSubmit)="onSearch()">
-    <div class="col-12 col-md-6">
-      <input
-        class="form-control"
-        type="search"
-        [(ngModel)]="filter.q"
-        name="q"
-        placeholder="Buscar por nombre o dirección"
-        />
+  <form class="row g-2 mb-2" (ngSubmit)="load()">
+    <div class="col-7">
+      <input class="form-control form-control-sm" type="search" [(ngModel)]="filter.q" name="q" placeholder="Buscar por nombre o dirección" />
     </div>
-    <div class="col-8 col-md-4">
-      <input
-        class="form-control"
-        type="text"
-        [(ngModel)]="filter.city"
-        name="city"
-        placeholder="Ciudad"
-        />
-    </div>
-    <div class="col-4 col-md-2 d-grid">
-      <button class="btn btn-primary" type="submit" [disabled]="loadingCenters">Buscar</button>
+    <div class="col-5">
+      <select class="form-select form-select-sm" [(ngModel)]="filter.zone" name="zoneFilter" (ngModelChange)="load()">
+        <option value="">Todas las zonas</option>
+        @for (z of zones; track z.key) {
+          <option [value]="z.key">{{ z.label }}</option>
+        }
+      </select>
     </div>
   </form>
 
-  @if (loadingCenters) {
-    <div class="alert alert-info">Cargando centros...</div>
+  <select id="centerSelect" class="form-select" [ngModel]="selectedId" name="center" (ngModelChange)="onChange($event)">
+    <option [ngValue]="null">-- Selecciona un centro --</option>
+    @for (c of centers(); track c.id) {
+      <option [ngValue]="c.id">{{ c.name }} ({{ c.city }})</option>
+    }
+  </select>
+
+  @if (loading()) {
+    <small class="text-muted d-block mt-1">Cargando centros...</small>
   }
 
-  <div class="row">
-    <div class="col-12 col-md-6 mb-3">
-      <label class="form-label">Centros</label>
-      <select class="form-select" [(ngModel)]="selectedCenterId" name="center" (ngModelChange)="onCenterChange($event)">
-        <option [ngValue]="undefined">-- Selecciona un centro --</option>
-        @for (c of centers; track c) {
-          <option [ngValue]="c.id">{{ c.name }} ({{ c.city }})</option>
-        }
-      </select>
-      @if (selectedCenterId) {
-        <small class="text-muted d-block mt-1">
-          @if (selectedCenterId && centers.length) {
-            <a [href]="" target="_blank" rel="noopener">Ver en Google Maps</a>
-          }
-        </small>
+  @if (selectedCenter; as c) {
+    <small class="text-muted d-block mt-1">
+      {{ c.address }}
+      @if (c.google_maps_url) {
+        · <a [href]="c.google_maps_url" target="_blank" rel="noopener">Ver en Google Maps</a>
       }
-    </div>
+    </small>
+  }
 
-    @if (showZone) {
-      <div class="col-12 col-md-6 mb-3">
-        <label class="form-label">Zonas</label>
-        @if (loadingZones) {
-          <div class="alert alert-info py-1">Cargando zonas...</div>
-        }
-        <select class="form-select" [(ngModel)]="selectedZoneId" name="zone" (ngModelChange)="onZoneChange($event)" [disabled]="!selectedCenterId || loadingZones">
-          <option [ngValue]="undefined">-- Selecciona una zona --</option>
-          @for (z of zones; track z) {
-            <option [ngValue]="z.id">{{ z.name }}@if (z.type) {
-              <span> ({{ z.type }})</span>
-            }</option>
-          }
-        </select>
-      </div>
-    }
-  </div>
-
-  <div class="d-flex gap-2">
-    <button class="btn btn-success" type="button" (click)="confirmSelection()" [disabled]="!selectedCenterId || (showZone && !selectedZoneId)">
-      Confirmar selección
-    </button>
-    <a class="btn btn-outline-secondary" [routerLink]="['/sports-center']">Crear centro</a>
-  </div>
+  <button type="button" class="btn btn-link btn-sm px-0 mt-1" (click)="createRequested.emit()">
+    ¿No encuentras tu centro? Dalo de alta
+  </button>
 </section>

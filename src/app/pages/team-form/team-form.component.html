@@ -3,7 +3,7 @@
     <header class="page-top-bar mb-3">
       <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
       <div>
-        <h1 class="h4 fw-bold m-0">Equipo</h1>
+        <h1 class="h4 fw-bold m-0">{{ isEdit ? 'Editar equipo' : 'Nuevo equipo' }}</h1>
         <small class="text-muted">Alta y edición de equipo</small>
       </div>
     </header>
@@ -13,19 +13,12 @@
         <div class="app-card team-card">
           <div class="team-header">
             <h2 class="h6 fw-bold m-0">Configuración del equipo</h2>
-            <p class="m-0">Define nombre, nivel, deporte, jugadores y disponibilidad</p>
+            <p class="m-0">Define nombre, categoría, nivel, deporte, centro y disponibilidad</p>
           </div>
 
           <div class="card-body p-3 p-md-4">
-            @if (errorMessage) {
-              <div class="alert alert-danger py-2 px-3 small" role="alert">
-                {{ errorMessage }}
-              </div>
-            }
-            @if (savedMessage) {
-              <div class="alert alert-success py-2 px-3 small" role="status">
-                {{ savedMessage }}
-              </div>
+            @if (error(); as e) {
+              <div class="alert alert-danger py-2 px-3 small" role="alert">{{ e }}</div>
             }
 
             <!-- IMAGEN DEL EQUIPO -->
@@ -36,14 +29,10 @@
                   alt="Imagen del equipo"
                   class="team-avatar"
                   />
-                <button
-                  type="button"
-                  class="edit-avatar-btn"
-                  aria-label="Cambiar imagen del equipo"
-                  title="Cambiar imagen del equipo"
-                  >
+                <label class="edit-avatar-btn" aria-label="Cambiar imagen del equipo" title="Cambiar imagen del equipo">
                   ✎
-                </button>
+                  <input type="file" hidden accept="image/*" (change)="onImageSelected($event)" />
+                </label>
               </div>
               <small class="text-muted d-block mt-2">
                 Cambiar imagen del equipo
@@ -66,17 +55,17 @@
               </div>
 
               <div>
-                <label class="form-label" for="teamGender">Género</label>
+                <label class="form-label" for="teamGender">Categoría *</label>
                 <select
                   id="teamGender"
                   class="form-select"
                   [(ngModel)]="team.gender"
                   name="teamGender"
                   >
-                  <option value="">Selecciona género</option>
-                  <option value="mixed">Mixto</option>
-                  <option value="male">Masculino</option>
-                  <option value="female">Femenino</option>
+                  <option value="">Selecciona categoría</option>
+                  @for (g of genders; track g.value) {
+                    <option [value]="g.value">{{ g.label }}</option>
+                  }
                 </select>
               </div>
             </section>
@@ -86,14 +75,9 @@
               <h3 class="section-title">Nivel del equipo</h3>
 
               <div class="level-selector" role="group" aria-label="Nivel del equipo">
-                @for (lvl of levels; track lvl) {
-                  <button
-                    type="button"
-                    class="level-pill"
-                    [class.active]="team.level === lvl"
-                    (click)="selectLevel(lvl)"
-                    >
-                    {{ lvl }}
+                @for (lvl of levels; track lvl.value) {
+                  <button type="button" class="level-pill" [class.active]="team.level === lvl.value" (click)="selectLevel(lvl.value)">
+                    {{ lvl.label }}
                   </button>
                 }
               </div>
@@ -104,79 +88,38 @@
               <h3 class="section-title">Deporte y centro</h3>
 
               <div class="mb-3">
-                <label class="form-label" for="teamSport">Deporte</label>
-                <select
-                  id="teamSport"
-                  class="form-select"
-                  [(ngModel)]="team.sport_id"
-                  name="teamSport"
-                  >
-                  <option [ngValue]="null">Selecciona un deporte</option>
-                  <option [ngValue]="1">Pádel</option>
-                  <option [ngValue]="2">Tenis</option>
-                  <option [ngValue]="3">Fútbol</option>
-                  <option [ngValue]="4">Baloncesto</option>
+                <label class="form-label" for="teamSport">Deporte *</label>
+                <select id="teamSport" class="form-select" [(ngModel)]="team.sport" name="teamSport">
+                  <option value="">Selecciona un deporte</option>
+                  @for (sp of sports; track sp.key) {
+                    <option [value]="sp.key">{{ sp.name }}</option>
+                  }
                 </select>
               </div>
 
-              <app-sport-center
-                [showZone]="false"
-                (selected)="onCenterSelected($event)"
-              ></app-sport-center>
-            </section>
-
-            <!-- JUGADORES -->
-            <section class="form-section">
-              <h3 class="section-title">Jugadores</h3>
-
-              <label class="form-label" for="playerSearchInput">Buscar jugador</label>
-              <input
-                id="playerSearchInput"
-                class="form-control"
-                placeholder="Buscar jugador por nombre..."
-                [(ngModel)]="playerSearch"
-                name="playerSearch"
-                />
-
-              @if (playerSearch.trim() && filteredPlayers.length > 0) {
-                <div class="search-results mt-2">
-                  @for (p of filteredPlayers; track p) {
-                    <button
-                      type="button"
-                      class="search-item"
-                      (click)="addPlayer(p)"
-                      >
-                      <span>{{ p.name }}</span>
-                      <small class="text-primary fw-semibold">+ Añadir</small>
-                    </button>
-                  }
-                </div>
-              }
-
-              @if (team.players.length > 0) {
-                <div class="players-list mt-3">
-                  @for (p of team.players; track p) {
-                    <span class="player-chip">
-                      {{ p.name }}
-                      <button
-                        type="button"
-                        class="remove-player-btn"
-                        [attr.aria-label]="'Quitar a ' + p.name"
-                        (click)="removePlayer(p.id)"
-                        >
-                        ✕
-                      </button>
-                    </span>
-                  }
-                </div>
+              @if (ready()) {
+                <app-sport-center
+                  label="Centro de juego (donde juegas de local)"
+                  [initialCenterId]="team.center_id"
+                  (selected)="onCenterSelected($event)"
+                  (createRequested)="createCenter()"
+                ></app-sport-center>
               }
             </section>
+
+            @if (!isEdit) {
+              <section class="form-section">
+                <div class="alert alert-info py-2 px-3 small mb-0">
+                  Al guardar el equipo podrás invitar a tus compañeros con un <strong>enlace o código</strong>, o aceptar sus solicitudes.
+                </div>
+              </section>
+            }
 
             <!-- DISPONIBILIDAD -->
             <section class="form-section">
-              <app-team-availability
-                (availabilityChange)="onAvailabilityChange($event)"
-              ></app-team-availability>
+              @if (ready()) {
+                <app-team-availability [days]="team.availability" (availabilityChange)="onAvailabilityChange($event)"></app-team-availability>
+              }
             </section>
 
             <!-- ACCIONES -->
@@ -184,9 +127,10 @@
               <button
                 type="button"
                 class="btn btn-primary py-2 fw-semibold"
+                [disabled]="loading()"
                 (click)="submit()"
                 >
-                Guardar
+                {{ loading() ? 'Guardando...' : 'Guardar' }}
               </button>
               <button
                 type="button"

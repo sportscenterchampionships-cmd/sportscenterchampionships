@@ -1,11 +1,1 @@
-.notifications-container {
-  max-width: 720px;
-  padding-bottom: calc(1.5rem + var(--safe-bottom));
-}
 
-.page-top-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-}

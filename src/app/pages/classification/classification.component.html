@@ -1,156 +1,79 @@
-<section class="classification container py-3">
-  <header class="classification-header mb-3">
-    <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
-
-    <div class="title-area">
-      <h1 class="h4 fw-bold m-0">Clasificación</h1>
-      <p class="subtitle m-0">
-        Competición: {{ competition?.name || competitionId }}
-      </p>
+@if (!embedded) {
+  <section class="page-shell">
+    <div class="container">
+      <header class="page-top-bar">
+        <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
+        <div>
+          <h1 class="h4 fw-bold m-0">Clasificación</h1>
+          <small class="text-muted">{{ competition()?.name }}</small>
+        </div>
+      </header>
+      <div class="panel">
+        <ng-container *ngTemplateOutlet="table"></ng-container>
+      </div>
     </div>
+  </section>
+} @else {
+  <ng-container *ngTemplateOutlet="table"></ng-container>
+}
 
-    @if (competition) {
-      <figure class="competition-thumb">
-        <img
-          [src]="competition.banner_url || 'assets/images/sports-center.jpeg'"
-          [alt]="'Imagen de ' + (competition.name || 'competición')"
-          />
-      </figure>
-    }
-  </header>
-
-  <div class="standings app-card" aria-label="Tabla de clasificación">
-    @if (rows.length > 0) {
-      <div class="standings-content">
-        <div class="row header" [ngClass]="hasLoses ? 'cols-6' : 'cols-5'">
-          <div class="cell team-col">Equipo</div>
-          <div class="cell stat">PJ</div>
-          <div class="cell stat">W</div>
-          <div class="cell stat">D</div>
-          @if (hasLoses) {
-            <div class="cell stat">L</div>
-          }
-          <div class="cell pts">PTOS</div>
-        </div>
-        @for (r of rows; track r; let i = $index) {
-          <div
-            class="row standing-row"
-            [class.leader]="i === 0"
-            [ngClass]="hasLoses ? 'cols-6' : 'cols-5'"
-            >
-            <div class="cell team-col">
-              <span class="pos-badge" [class.top-pos]="i === 0" [attr.aria-label]="'Posición ' + r.position">
-                {{ r.position }}
-              </span>
-              <img
-                class="team-avatar"
-                [src]="r.avatarUrl || 'assets/images/team-default.png'"
-                [alt]="'Escudo ' + r.team"
-                />
-              <span class="team-name" [title]="r.team">{{ r.team }}</span>
-            </div>
-            <div class="cell stat">{{ r.played }}</div>
-            <div class="cell stat">{{ r.won }}</div>
-            <div class="cell stat">{{ r.draw }}</div>
-            @if (hasLoses) {
-              <div class="cell stat">{{ r.lost }}</div>
-            }
-            <div class="cell pts">{{ r.points }}</div>
-          </div>
-        }
-      </div>
-    } @else {
-      <div class="empty-standings text-center py-4 px-3">
-        <p class="fw-semibold mb-1">Aún no hay clasificación disponible</p>
-        <small class="text-muted">Los datos aparecerán cuando se registren los primeros partidos.</small>
-      </div>
-    }
-
-  </div>
-
-  @if (competition) {
-    <section class="competition-details mt-4">
-      <div class="details-header mb-2">
-        <h2 class="h5 fw-bold m-0">Detalles de la competición</h2>
-        <div class="badges">
-          <span class="badge-pill" [class.is-active]="competition.is_public">
-            {{ competition.is_public ? 'Pública' : 'Privada' }}
-          </span>
-          <span class="badge-pill" [class.is-active]="competition.is_open">
-            {{ competition.is_open ? 'Inscripción abierta' : 'Inscripción cerrada' }}
-          </span>
-          <span class="badge-pill" [class.is-active]="competition.back_to_back">
-            {{ competition.back_to_back ? 'Ida y vuelta' : 'Solo ida' }}
-          </span>
-        </div>
-      </div>
-      <div class="details-grid app-card p-3">
-        <div class="detail">
-          <span class="label">Nivel:</span>
-          <span class="value">{{ competition.level ?? '—' }}</span>
-        </div>
-        <div class="detail">
-          <span class="label">Estado:</span>
-          <span class="value">{{ competition.status || '—' }}</span>
-        </div>
-        <div class="detail">
-          <span class="label">Inicio:</span>
-          <span class="value">{{ competition.start_date ?? '—' }}</span>
-        </div>
-        <div class="detail">
-          <span class="label">Fin:</span>
-          <span class="value">{{ competition.end_date ?? '—' }}</span>
-        </div>
-        <div class="detail">
-          <span class="label">Localización:</span>
-          <span class="value">{{ competition.location ?? '—' }}</span>
-        </div>
-        <div class="detail">
-          <span class="label">Zona horaria:</span>
-          <span class="value">{{ competition.timezone ?? '—' }}</span>
-        </div>
-        <div class="detail">
-          <span class="label">Organizador:</span>
-          <span class="value">{{ competition.organizer_name ?? '—' }}</span>
-        </div>
-        <div class="detail">
-          <span class="label">Contacto:</span>
-          <span class="value">
-            {{ competition.organizer_email || competition.organizer_phone || '—' }}
-          </span>
-        </div>
-        <div class="detail">
-          <span class="label">Reglas:</span>
-          <span class="value">
-            @if (competition.rules_url) {
-              <a
-                [href]="competition.rules_url"
-                target="_blank"
-                rel="noopener"
-                >
-                Ver reglas
-              </a>
-            }
-            @if (!competition.rules_url) {
-              <span>—</span>
-            }
-          </span>
-        </div>
-        <div class="detail">
-          <span class="label">Puntuación:</span>
-          <span class="value">
-            {{ competition.points_win }} / {{ competition.points_draw }} / {{ competition.points_loss }} (W/D/L)
-          </span>
-        </div>
-        <div class="detail">
-          <span class="label">Premios:</span>
-          <span class="value">{{ competition.prizes || '—' }}</span>
-        </div>
-        <div class="detail full">
-          <span class="label">Descripción:</span>
-          <span class="value">{{ competition.description || '—' }}</span>
-        </div>
-      </div>
-    </section>
+<ng-template #table>
+  @if (error(); as e) {
+    <div class="alert alert-danger py-2 px-3 small">{{ e }}</div>
   }
-</section>
+  @if (rows().length) {
+    <div class="table-scroll">
+      <table class="standings">
+        <thead>
+          <tr>
+            <th class="pos">#</th>
+            <th class="team">Equipo</th>
+            <th title="Partidos jugados">PJ</th>
+            <th title="Ganados">G</th>
+            @if (competition()?.allow_draws) {
+              <th title="Empatados">E</th>
+            }
+            <th title="Perdidos">P</th>
+            <th title="Sets a favor / en contra">Sets</th>
+            <th title="Juegos a favor / en contra">Juegos</th>
+            <th class="pts">Pts</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.team_id) {
+            <tr [class.withdrawn]="r.withdrawn">
+              <td class="pos">{{ r.position }}</td>
+              <td class="team">
+                <img class="avatar-sm" [src]="r.image || 'assets/images/team-default.png'" alt="" />
+                <span>
+                  {{ r.team }}
+                  @if (r.withdrawn) {
+                    <small class="d-block text-muted">De baja</small>
+                  } @else if (r.form.length) {
+                    <span class="form-dots d-block">
+                      @for (f of r.form; track $index) {
+                        <i [class]="'f-' + f"></i>
+                      }
+                    </span>
+                  }
+                </span>
+              </td>
+              <td>{{ r.played }}</td>
+              <td>{{ r.won }}</td>
+              @if (competition()?.allow_draws) {
+                <td>{{ r.drawn }}</td>
+              }
+              <td>{{ r.lost }}</td>
+              <td>{{ r.sets_for }}/{{ r.sets_against }}</td>
+              <td>{{ r.games_for }}/{{ r.games_against }}</td>
+              <td class="pts">{{ r.points }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <small class="text-muted d-block mt-2">Desempates: enfrentamiento directo, diferencia de sets y de juegos.</small>
+  } @else {
+    <p class="empty-state mb-0">Todavía no hay equipos en la clasificación.</p>
+  }
+</ng-template>

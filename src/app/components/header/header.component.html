@@ -1,122 +1,28 @@
 <!-- HEADER / NAVBAR -->
 <nav class="navbar navbar-expand-lg navbar-dark fixed-top main-navbar">
   <div class="container-fluid d-flex align-items-center">
-    <!-- ☰ HAMBURGUESA (solo móvil) -->
-    <!-- <button
-    class="navbar-toggler d-lg-none me-2"
-    type="button"
-    data-bs-toggle="collapse"
-    data-bs-target="#mainNavbar"
-    >
-    <span class="navbar-toggler-icon"></span>
-  </button> -->
+    <a class="navbar-brand fw-bold" [routerLink]="auth.isLoggedIn() ? '/dashboard' : '/'">Sports Championships</a>
 
-  <!-- LOGO (solo desktop) -->
-  <a class="navbar-brand fw-bold d-none d-lg-block" href="#">
-    Sports Championships
-  </a>
+    <div class="flex-grow-1"></div>
 
-  <!-- ESPACIADOR -->
-  <div class="flex-grow-1"></div>
-
-  <!-- MÓVIL: Logout + Avatar / Login -->
-  <div class="d-lg-none d-flex align-items-center gap-2">
-    @if (user$ | async; as user) {
-      <button
-        class="btn btn-light btn-sm rounded-pill fw-bold"
-        (click)="logout()"
-        >
-        Logout
-      </button>
-      <img
-          [src]="
-            user.user_metadata?.avatar_url || 'assets/images/default-avatar.png'
-          "
-        alt="avatar"
-        class="user-avatar"
-        />
+    @if (auth.isLoggedIn()) {
+      <div class="d-flex align-items-center gap-2">
+        <a class="btn btn-light btn-sm rounded-pill fw-bold position-relative" routerLink="/notifications" aria-label="Notificaciones">
+          🔔
+          @if (notifs.unread() > 0) {
+            <span class="notif-badge">{{ notifs.unread() > 9 ? '9+' : notifs.unread() }}</span>
+          }
+        </a>
+        <button class="btn btn-light btn-sm rounded-pill fw-bold d-none d-sm-inline-block" type="button" (click)="logout()">Salir</button>
+        <a routerLink="/user-profile" aria-label="Mi perfil">
+          <img [src]="auth.avatar()" alt="Mi perfil" class="user-avatar" />
+        </a>
+      </div>
     } @else {
-      <button
-        class="btn btn-light btn-sm rounded-pill fw-bold"
-        (click)="login()"
-        >
-        Login
-      </button>
+      <div class="d-flex align-items-center gap-2">
+        <a class="btn btn-outline-light btn-sm rounded-pill fw-bold" routerLink="/register">Crear cuenta</a>
+        <a class="btn btn-light btn-sm rounded-pill fw-bold" routerLink="/login">Entrar</a>
+      </div>
     }
-
   </div>
-  @if (user$ | async; as user) {
-    <li
-      class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
-      >
-      <button
-        class="btn btn-light btn-sm rounded-pill fw-bold"
-        (click)="logout()"
-        >
-        Logout
-      </button>
-      <img
-      [src]="
-        user.user_metadata?.avatar_url ||
-        'assets/images/default-avatar.jpg'
-      "
-        alt="avatar"
-        class="user-avatar"
-        />
-    </li>
-  }
-  @if ((user$ | async) === null) {
-    <li
-      class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
-      >
-      <button
-        class="btn btn-light btn-sm rounded-pill fw-bold"
-        (click)="login()"
-        >
-        Login
-      </button>
-    </li>
-  }
-  <!-- MENÚ PRINCIPAL -->
-  <!-- <div class="collapse navbar-collapse" id="mainNavbar">
-  <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center">
-    <li class="nav-item"><a class="nav-link" href="#">Inicio</a></li>
-    <li class="nav-item"><a class="nav-link" href="#">Campeonatos</a></li>
-    <li class="nav-item"><a class="nav-link" href="#">Equipos</a></li>
-    <li class="nav-item"><a class="nav-link" href="#">Resultados</a></li>
-
-    <!-- DESKTOP: Avatar + Logout --
-    <li
-      class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
-      *ngIf="user$ | async as user"
-      >
-      <button
-        class="btn btn-light btn-sm rounded-pill fw-bold"
-        (click)="logout()"
-        >
-        Logout
-      </button>
-      <img
-            [src]="
-              user.user_metadata?.avatar_url ||
-              'assets/images/default-avatar.jpg'
-            "
-        alt="avatar"
-        class="user-avatar"
-        />
-    </li>
-    <li
-      class="nav-item ms-3 d-none d-lg-flex align-items-center gap-2"
-      *ngIf="(user$ | async) === null"
-      >
-      <button
-        class="btn btn-light btn-sm rounded-pill fw-bold"
-        (click)="login()"
-        >
-        Login
-      </button>
-    </li>
-  </ul>
-</div> -->
-</div>
 </nav>

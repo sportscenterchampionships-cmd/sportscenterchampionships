@@ -213,3 +213,10 @@
   margin: 0;
   line-height: 1.45;
 }
+
+/* Deportes aún no disponibles */
+.sport-disabled {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+  pointer-events: none;
+}

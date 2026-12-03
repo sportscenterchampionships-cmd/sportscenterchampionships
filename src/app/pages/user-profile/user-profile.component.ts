@@ -1,102 +1,159 @@
-
-import { Component, EventEmitter, Input, OnDestroy, Output, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { Player, SportCard } from '../../models/app.interface';
-import { SportsSelectorComponent } from '../components/sports-selector/sports-selector.component';
+import { ActivatedRoute, Router } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
+import { SportsSelectorComponent } from '../components/sports-selector/sports-selector.component';
+import { ZONES } from '../../core/domain/constants';
+import { SportLevel, ZoneKey } from '../../models/app.interface';
+import { AuthService } from '../../services/auth/auth.service';
+import { toMessage } from '../../services/core/errors';
+import { InviteService } from '../../services/invite/invite.service';
+import { PushService } from '../../services/notification/push.service';
 
-export interface ProfileSubmissionPayload {
-  profile: Player;
-  selectedSports: SportCard[];
-  avatarFile: File | null;
+interface ProfileForm {
+  name: string;
+  phone: string;
+  language: string;
+  birthdate: string;
+  gender: string;
+  position: string;
+  city: string;
+  zone: string;
+  push_enabled: boolean;
 }
 
 @Component({
   selector: 'app-user-profile',
   standalone: true,
   imports: [FormsModule, SportsSelectorComponent, BackButtonComponent],
+  changeDetection: ChangeDetectionStrategy.Default,
   templateUrl: './user-profile.component.html',
   styleUrls: ['./user-profile.component.css'],
 })
-export class UserProfileComponent implements OnDestroy {
+export class UserProfileComponent implements OnInit, OnDestroy {
+  private auth = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private push = inject(PushService);
+  private invites = inject(InviteService);
 
-  @Input() profile: Player = {
-    id: '',
-    name: '',
-    email: '',
-    password: '',
-    phone: '',
-    language: 'es',
-    avatar_url: '',
-    zone: '',
-    city: '',
-    position: '',
-    birthdate: '',
-    gender: '',
-    notifications: true,
-  };
+  readonly zones = ZONES;
+  readonly email = this.auth.user()?.email ?? '';
+  readonly onboarding = this.route.snapshot.queryParamMap.has('onboarding');
 
-  @Output() profileSubmitted = new EventEmitter<ProfileSubmissionPayload>();
+  form: ProfileForm = { name: '', phone: '', language: 'es', birthdate: '', gender: '', position: '', city: '', zone: '', push_enabled: false };
+  initialSports: SportLevel[] = [];
+  private sports: SportLevel[] = [];
 
-  loading = false;
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly success = signal<string | null>(null);
+  readonly pushHint = signal<string | null>(null);
+
   avatarFile: File | null = null;
   previewUrl: string | null = null;
-  selectedSports: SportCard[] = [];
-  errorMessage: string | null = null;
-  successMessage: string | null = null;
 
   get currentAvatarSrc(): string {
-    return this.previewUrl || this.profile.avatar_url || 'assets/images/default-avatar.jpg';
+    return this.previewUrl || this.auth.profile()?.avatar_url || 'assets/images/default-avatar.jpg';
+  }
+
+  ngOnInit(): void {
+    const p = this.auth.profile();
+    if (p) {
+      this.form = {
+        name: p.name,
+        phone: p.phone ?? '',
+        language: p.language,
+        birthdate: p.birthdate ?? '',
+        gender: p.gender ?? '',
+        position: p.position ?? '',
+        city: p.city ?? '',
+        zone: p.zone ?? '',
+        push_enabled: p.push_enabled,
+      };
+      this.initialSports = p.sports;
+      this.sports = p.sports;
+    }
   }
 
   onAvatarSelected(event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    const file = input?.files?.[0];
+    const file = (event.target as HTMLInputElement | null)?.files?.[0];
     if (!file) return;
-
-    if (this.previewUrl) {
-      URL.revokeObjectURL(this.previewUrl);
-    }
-
+    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
     this.avatarFile = file;
     this.previewUrl = URL.createObjectURL(file);
   }
 
-  onSportsSelected(sports: SportCard[]): void {
-    this.selectedSports = sports;
+  onSportsSelected(sports: SportLevel[]): void {
+    this.sports = sports;
   }
 
-  saveProfile(): void {
-    this.errorMessage = null;
-    this.successMessage = null;
-
-    if (!this.profile.name.trim() || !this.profile.email.trim()) {
-      this.errorMessage = 'Completa al menos tu nombre y correo electrónico.';
-      return;
+  async onPushToggle(): Promise<void> {
+    this.pushHint.set(null);
+    if (!this.form.push_enabled) return;
+    if (!(await this.push.requestPermission())) {
+      this.form.push_enabled = false;
+      this.pushHint.set(
+        this.push.supported
+          ? 'El navegador tiene bloqueadas las notificaciones. Actívalas en los ajustes del sitio y vuelve a intentarlo.'
+          : 'Este navegador no admite notificaciones. En iPhone, instala primero la app en la pantalla de inicio.',
+      );
     }
+  }
 
-    this.loading = true;
-    const payload: ProfileSubmissionPayload = {
-      profile: {
-        ...this.profile,
-        name: this.profile.name.trim(),
-        email: this.profile.email.trim(),
-        city: (this.profile.city || '').trim(),
-      },
-      selectedSports: this.selectedSports,
-      avatarFile: this.avatarFile,
-    };
+  async saveProfile(): Promise<void> {
+    this.error.set(null);
+    this.success.set(null);
+    this.loading.set(true);
+    try {
+      const avatar_url = this.avatarFile ? await this.auth.uploadAvatar(this.avatarFile) : undefined;
+      await this.auth.saveProfile({
+        name: this.form.name,
+        phone: this.form.phone,
+        language: this.form.language,
+        birthdate: this.form.birthdate,
+        gender: this.form.gender,
+        position: this.form.position || null,
+        city: this.form.city,
+        zone: (this.form.zone || null) as ZoneKey | null,
+        push_enabled: this.form.push_enabled,
+        sports: this.sports,
+        ...(avatar_url ? { avatar_url } : {}),
+      });
+      this.avatarFile = null;
+      if (this.onboarding) {
+        const invite = await this.invites.consume();
+        await this.router.navigateByUrl(invite ?? '/dashboard');
+      } else {
+        this.success.set('Perfil guardado correctamente.');
+      }
+    } catch (e) {
+      this.error.set(toMessage(e));
+    } finally {
+      this.loading.set(false);
+    }
+  }
 
-    this.profileSubmitted.emit(payload);
-    this.loading = false;
-    this.successMessage = 'Perfil preparado correctamente.';
+  skip(): void {
+    void this.router.navigateByUrl('/dashboard');
+  }
+
+  async logout(): Promise<void> {
+    await this.auth.signOut();
+    await this.router.navigateByUrl('/');
+  }
+
+  async deleteAccount(): Promise<void> {
+    if (!confirm('¿Seguro que quieres borrar tu cuenta? Saldrás de tus equipos y se eliminarán tus datos. No se puede deshacer.')) return;
+    try {
+      await this.auth.deleteAccount();
+      await this.router.navigateByUrl('/');
+    } catch (e) {
+      this.error.set(toMessage(e));
+    }
   }
 
   ngOnDestroy(): void {
-    if (this.previewUrl) {
-      URL.revokeObjectURL(this.previewUrl);
-    }
+    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
   }
 }

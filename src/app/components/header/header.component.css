@@ -61,3 +61,19 @@
   background-color: rgba(15, 23, 42, 0.95);
   margin-top: 0.5rem;
 }
+
+/* Contador de notificaciones sin leer */
+.notif-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e53935;
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 18px;
+  text-align: center;
+}

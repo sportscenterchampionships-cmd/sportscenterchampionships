@@ -1,21 +1,16 @@
-<article class="notification-item app-card p-3 mb-2">
-  <div class="notification-body">
-    <div class="notification-top">
-      <strong class="notification-title">{{ notification.title }}</strong>
-      <small class="notification-date text-muted">
-        {{ notification.createdAt | date: 'short' }}
-      </small>
-    </div>
-    <p class="notification-desc mb-0">{{ notification.description }}</p>
+<div
+  class="notif-row"
+  [class.unread]="!notification.read"
+  role="button"
+  tabindex="0"
+  (click)="open.emit(notification)"
+  (keydown.enter)="open.emit(notification)"
+>
+  <span class="tone-dot" [class]="'tone-dot ' + tone" aria-hidden="true"></span>
+  <div class="notif-text">
+    <strong>{{ notification.title }}</strong>
+    <span>{{ notification.body }}</span>
+    <small>{{ when }}</small>
   </div>
-
-  <button
-    type="button"
-    class="delete-btn"
-    aria-label="Borrar notificación"
-    title="Borrar"
-    (click)="delete.emit(notification.id)"
-  >
-    🗑️
-  </button>
-</article>
+  <button type="button" class="notif-remove" aria-label="Borrar notificación" (click)="onRemove($event)">✕</button>
+</div>

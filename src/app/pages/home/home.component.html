@@ -14,8 +14,17 @@
   </div>
 </section>
 
-<!-- MY GAMES SECTION -->
-<app-my-games></app-my-games>
+<!-- ACCESO RÁPIDO -->
+<section class="py-4">
+  <div class="container d-flex flex-wrap gap-2 justify-content-center">
+    @if (auth.isLoggedIn()) {
+      <a class="btn btn-primary fw-semibold px-4" routerLink="/dashboard">Ir a mi panel</a>
+    } @else {
+      <a class="btn btn-primary fw-semibold px-4" routerLink="/register">Crear cuenta gratis</a>
+      <a class="btn btn-outline-primary fw-semibold px-4" routerLink="/login">Ya tengo cuenta</a>
+    }
+  </div>
+</section>
 
 <!-- SPORTS SECTION -->
 <section class="sports-section py-4">
@@ -26,18 +35,15 @@
     </div>
 
     <div class="sports-grid">
-      @for (sport of sports; track sport) {
-        <article
-          class="sport-card app-card"
-          (click)="onSelectSport(sport)"
-          >
+      @for (sport of sports; track sport.key) {
+        <article class="sport-card app-card" [class.sport-disabled]="!sport.active">
           <div
             class="sport-image"
             [style.backgroundImage]="'url(' + sport.image + ')'"
           ></div>
-          <div class="sport-body" [ngClass]="sport.colorClass">
+          <div class="sport-body" [ngClass]="sport.color">
             <h3 class="sport-title fw-bold mb-1">{{ sport.name }}</h3>
-            <span class="sport-meta">{{ sport.nextEventLabel }}</span>
+            <span class="sport-meta">{{ sport.active ? 'Disponible' : 'Próximamente' }}</span>
           </div>
         </article>
       }
@@ -52,7 +58,7 @@
     <p class="text-muted mb-3">⚡ Reglas rápidas</p>
 
     <ul class="rules-list">
-      @for (rule of rules; track rule) {
+      @for (rule of rules; track $index) {
         <li>{{ rule }}</li>
       }
     </ul>

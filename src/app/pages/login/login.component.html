@@ -5,57 +5,50 @@
       <p class="small text-muted m-0">Accede a tus equipos, ligas y partidos</p>
     </div>
 
-    @if (error) {
-      <div class="alert alert-danger py-2 px-3 small" role="alert">
-        {{ error }}
+    @if (hasInvite) {
+      <div class="alert alert-info py-2 px-3 small" role="status">
+        Has recibido una <strong>invitación</strong>. Entra o crea tu cuenta y te llevamos directamente.
       </div>
     }
 
-    <form (ngSubmit)="loginWithEmail()">
+    @if (error(); as e) {
+      <div class="alert alert-danger py-2 px-3 small" role="alert">{{ e }}</div>
+    }
+
+    <form (ngSubmit)="submit()">
       <div class="mb-3">
         <label class="form-label" for="loginEmail">Email</label>
-        <input
-          id="loginEmail"
-          type="email"
-          class="form-control"
-          [(ngModel)]="email"
-          name="email"
-          autocomplete="email"
-          placeholder="tu@email.com"
-          />
+        <input id="loginEmail" type="email" class="form-control" [(ngModel)]="email" name="email" autocomplete="email" placeholder="tu@email.com" />
       </div>
 
       <div class="mb-3">
         <label class="form-label" for="loginPassword">Contraseña</label>
-        <input
-          id="loginPassword"
-          type="password"
-          class="form-control"
-          [(ngModel)]="password"
-          name="password"
-          autocomplete="current-password"
-          placeholder="••••••••"
-          />
+        <input id="loginPassword" type="password" class="form-control" [(ngModel)]="password" name="password" autocomplete="current-password" placeholder="••••••••" />
       </div>
 
-      <button
-        type="submit"
-        class="btn btn-primary w-100 py-2 fw-semibold"
-        [disabled]="loading"
-        >
-        {{ loading ? 'Entrando...' : 'Entrar' }}
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" [disabled]="loading()">
+        {{ loading() ? 'Entrando...' : 'Entrar' }}
       </button>
     </form>
 
+    <div class="or-divider"><span>o</span></div>
+
+    <button type="button" class="btn btn-outline-secondary w-100 py-2 fw-semibold" [disabled]="loading()" (click)="google()">
+      Continuar con Google
+    </button>
+
+    @if (demoUsers.length) {
+      <div class="demo-box mt-4">
+        <p class="small fw-semibold mb-2">Usuarios de demostración <span class="text-muted">(contraseña demo1234)</span></p>
+        @for (u of demoUsers; track u.email) {
+          <button type="button" class="btn btn-sm btn-light w-100 text-start mb-1" (click)="fillDemo(u.email)">{{ u.label }}</button>
+        }
+      </div>
+    }
+
     <p class="text-center small text-muted mt-4 mb-0">
       ¿No tienes cuenta?
-      <button
-        type="button"
-        class="btn btn-link p-0 align-baseline register-link"
-        (click)="goToOnboarding()"
-        >
-        Darse de alta
-      </button>
+      <a routerLink="/register" class="register-link">Darse de alta</a>
     </p>
   </div>
 </div>

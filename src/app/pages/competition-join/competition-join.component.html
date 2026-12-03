@@ -1,118 +1,83 @@
-<section class="competition-join container py-3">
-  <header class="page-top-bar mb-3">
-    <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
-    <div>
-      <h1 class="h4 fw-bold m-0">Unirse a un campeonato</h1>
-      <small class="text-muted">Busca ligas o torneos abiertos</small>
-    </div>
-  </header>
+<section class="page-shell">
+  <div class="container">
+    <header class="page-top-bar">
+      <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
+      <div>
+        <h1 class="h4 fw-bold m-0">Unirse a una competición</h1>
+        <small class="text-muted">Busca ligas abiertas o entra con un código</small>
+      </div>
+    </header>
 
-  <form class="filters app-card p-3" (ngSubmit)="search()">
-    <input
-      class="form-control filter-name"
-      type="text"
-      placeholder="Nombre del campeonato"
-      [(ngModel)]="filters.name"
-      name="name"
-      />
-
-    <select class="form-select" [(ngModel)]="filters.sport" name="sport">
-      <option value="">Deporte</option>
-      <option value="football">Fútbol</option>
-      <option value="basket">Baloncesto</option>
-      <option value="tennis">Tenis</option>
-      <option value="padel">Pádel</option>
-    </select>
-
-    <select class="form-select" [(ngModel)]="filters.type" name="type">
-      <option value="">Tipo</option>
-      <option value="league">Liga</option>
-      <option value="tournament">Torneo</option>
-    </select>
-
-    <select class="form-select" [(ngModel)]="filters.level" name="level">
-      <option value="">Nivel</option>
-      <option value="beginner">Iniciación</option>
-      <option value="intermediate">Intermedio</option>
-      <option value="advanced">Avanzado</option>
-    </select>
-
-    <input
-      class="form-control"
-      type="text"
-      placeholder="Centro deportivo"
-      [(ngModel)]="filters.center"
-      name="center"
-      />
-
-    <button type="submit" class="btn btn-primary filter-submit fw-semibold">
-      Buscar
-    </button>
-  </form>
-
-  @if (feedbackMessage) {
-    <div
-      class="alert mt-3 py-2 px-3 small"
-      [ngClass]="feedbackType === 'error' ? 'alert-danger' : 'alert-success'"
-      >
-      {{ feedbackMessage }}
-    </div>
-  }
-
-  @if (results.length > 0) {
-    <div class="results mt-4">
-      <h2 class="h6 fw-bold text-muted mb-2">Resultados</h2>
-      <ul class="results-list">
-        @for (c of results; track c) {
-          <li>
-            <div class="competition app-card p-3">
-              <div class="card-slot">
-                <app-competition-card [competition]="c"></app-competition-card>
-              </div>
-              <div class="actions">
-                @if (c.is_private) {
-                  <input
-                    class="form-control code-input"
-                    [attr.name]="'code-' + c.id"
-                    [(ngModel)]="accessCodes[c.id!]"
-                    maxlength="6"
-                    inputmode="numeric"
-                    pattern="\d{6}"
-                    placeholder="Código (6)"
-                    />
-                }
-                <button
-                  type="button"
-                  class="btn btn-primary join-btn fw-semibold"
-                  [disabled]="!c.is_open"
-                  (click)="requestJoin(c)"
-                  >
-                  {{
-                  c.is_open
-                  ? (c.is_private ? 'Solicitar con código' : 'Solicitar inscripción')
-                  : 'Inscripción cerrada'
-                  }}
-                </button>
-              </div>
-            </div>
-          </li>
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-8">
+        @if (error(); as e) {
+          <div class="alert alert-danger py-2 px-3 small" role="alert">{{ e }}</div>
         }
-      </ul>
-    </div>
-  }
 
-  @if (results.length === 0) {
-    <div class="empty app-card p-4 mt-4 text-center">
-      <p class="fw-semibold mb-1">
-        {{ hasSearched ? 'No se han encontrado campeonatos' : 'Busca un campeonato' }}
-      </p>
-      <small class="text-muted">
-        {{
-        hasSearched
-        ? 'Prueba cambiando algún filtro de deporte, nivel o centro.'
-        : 'Usa los filtros para encontrar ligas o torneos disponibles.'
-        }}
-      </small>
+        <div class="panel">
+          <h2 class="panel-title">Tengo un código</h2>
+          <form class="d-flex gap-2" (ngSubmit)="openByCode()">
+            <input class="form-control" inputmode="numeric" maxlength="6" placeholder="Código de 6 cifras" [(ngModel)]="code" name="code" />
+            <button class="btn btn-primary fw-semibold" type="submit">Abrir</button>
+          </form>
+          <small class="text-muted">Las competiciones privadas solo se encuentran con su código.</small>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">Buscar competiciones abiertas</h2>
+          <form class="row g-2" (ngSubmit)="search()">
+            <div class="col-12">
+              <input class="form-control" type="search" placeholder="Nombre" [(ngModel)]="filters.name" name="name" />
+            </div>
+            <div class="col-6">
+              <select class="form-select" [(ngModel)]="filters.sport" name="sport" aria-label="Deporte">
+                <option value="">Todos los deportes</option>
+                @for (s of sports; track s.key) {
+                  <option [value]="s.key">{{ s.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6">
+              <select class="form-select" [(ngModel)]="filters.gender" name="gender" aria-label="Categoría">
+                <option value="">Todas las categorías</option>
+                @for (g of genders; track g.value) {
+                  <option [value]="g.value">{{ g.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6">
+              <select class="form-select" [(ngModel)]="filters.level" name="level" aria-label="Nivel">
+                <option value="">Todos los niveles</option>
+                @for (l of levels; track l.value) {
+                  <option [value]="l.value">{{ l.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6">
+              <select class="form-select" [(ngModel)]="filters.zone" name="zone" aria-label="Zona">
+                <option value="">Todas las zonas</option>
+                @for (z of zones; track z.key) {
+                  <option [value]="z.key">{{ z.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-12 d-grid">
+              <button class="btn btn-primary fw-semibold" type="submit" [disabled]="loading()">{{ loading() ? 'Buscando...' : 'Buscar' }}</button>
+            </div>
+          </form>
+        </div>
+
+        @if (searched()) {
+          <div class="mb-2 small text-muted">Solo se muestran competiciones que aún no han empezado.</div>
+          <div class="d-grid gap-3">
+            @for (c of results(); track c.id) {
+              <app-competition-card [competition]="c"></app-competition-card>
+            } @empty {
+              <div class="panel empty-state mb-0">No hay competiciones abiertas con esos criterios.</div>
+            }
+          </div>
+        }
+      </div>
     </div>
-  }
+  </div>
 </section>

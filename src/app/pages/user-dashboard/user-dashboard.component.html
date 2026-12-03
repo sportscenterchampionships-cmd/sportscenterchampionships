@@ -3,51 +3,49 @@
     <div class="hero-overlay"></div>
     <div class="container hero-content">
       <header class="dashboard-header on-hero">
-        <div
-          class="user-info clickable"
-          (click)="goToProfile()"
-          role="button"
-          tabindex="0"
-          aria-label="Ver o editar perfil"
-          >
-          <img
-            [src]="displayAvatar"
-            class="avatar"
-            [alt]="'Avatar de ' + displayName"
-            />
+        <a class="user-info clickable" routerLink="/user-profile" aria-label="Ver o editar perfil">
+          <img [src]="auth.avatar()" class="avatar" [alt]="'Avatar de ' + auth.displayName()" />
           <div>
-            <h1 class="h4 fw-bold greeting m-0">Hola, {{ displayName }}</h1>
+            <h1 class="h4 fw-bold greeting m-0">Hola, {{ auth.displayName() }}</h1>
             <span class="subtitle">Bienvenido de nuevo</span>
           </div>
-        </div>
+        </a>
 
-        <button
-          type="button"
-          class="notif-btn"
-          (click)="goToNotifications()"
-          title="Notificaciones"
-          aria-label="Ir a notificaciones"
-          >
+        <a class="notif-btn" routerLink="/notifications" title="Notificaciones" aria-label="Ir a notificaciones">
           🔔
-          @if (player?.notifications !== false) {
+          @if (notifs.unread() > 0) {
             <span class="notif-dot"></span>
           }
-        </button>
+        </a>
       </header>
     </div>
   </section>
 
   <main class="container dashboard-body">
+    @if (error(); as e) {
+      <div class="alert alert-danger mt-3" role="alert">{{ e }}</div>
+    }
+
     <section class="section">
-      <app-my-games [games]="games"></app-my-games>
+      <app-pending-actions [actions]="data().pending"></app-pending-actions>
     </section>
 
     <section class="section">
-      <app-my-teams [teams]="teams"></app-my-teams>
+      <app-my-games [games]="data().upcoming" title="Próximos partidos"></app-my-games>
+    </section>
+
+    @if (data().recent.length) {
+      <section class="section">
+        <app-my-games [games]="data().recent" title="Últimos resultados" [showCalendarLink]="false"></app-my-games>
+      </section>
+    }
+
+    <section class="section">
+      <app-my-teams [teams]="teams()"></app-my-teams>
     </section>
 
     <section class="section">
-      <app-my-competitions [competitions]="competitions"></app-my-competitions>
+      <app-my-competitions [competitions]="competitions()"></app-my-competitions>
     </section>
   </main>
 

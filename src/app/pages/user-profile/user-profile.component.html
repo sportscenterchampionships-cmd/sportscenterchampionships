@@ -5,118 +5,61 @@
     <header class="page-top-bar mb-2">
       <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
       <div>
-        <h1 class="h4 fw-bold m-0">Bienvenido 👋</h1>
-        <small class="text-muted">Crea o actualiza tu perfil de jugador</small>
+        <h1 class="h4 fw-bold m-0">{{ onboarding ? 'Bienvenido 👋' : 'Mi perfil' }}</h1>
+        <small class="text-muted">{{ onboarding ? 'Completa tu perfil de jugador' : 'Actualiza tus datos de jugador' }}</small>
       </div>
     </header>
 
-    @if (errorMessage) {
-      <div class="alert alert-danger py-2 px-3 small mt-2" role="alert">
-        {{ errorMessage }}
-      </div>
+    @if (error(); as e) {
+      <div class="alert alert-danger py-2 px-3 small mt-2" role="alert">{{ e }}</div>
     }
-    @if (successMessage) {
-      <div class="alert alert-success py-2 px-3 small mt-2" role="status">
-        {{ successMessage }}
-      </div>
+    @if (success(); as s) {
+      <div class="alert alert-success py-2 px-3 small mt-2" role="status">{{ s }}</div>
     }
 
-    <form #form="ngForm" (ngSubmit)="saveProfile()" class="mt-3">
+    <form #f="ngForm" (ngSubmit)="saveProfile()" class="mt-3">
       <!-- AVATAR -->
       <div class="avatar-upload">
-        <img
-          class="avatar-preview"
-          [src]="currentAvatarSrc"
-          alt="Avatar del jugador"
-          />
-
+        <img class="avatar-preview" [src]="currentAvatarSrc" alt="Avatar del jugador" />
         <label class="upload-btn mt-2">
           Cambiar foto
-          <input
-            type="file"
-            hidden
-            accept="image/*"
-            (change)="onAvatarSelected($event)"
-            />
+          <input type="file" hidden accept="image/*" (change)="onAvatarSelected($event)" />
         </label>
       </div>
 
-      <!-- NOMBRE -->
       <div class="mb-3">
         <label class="form-label" for="profileName">Nombre *</label>
-        <input
-          id="profileName"
-          class="form-control"
-          placeholder="Tu nombre"
-          [(ngModel)]="profile.name"
-          name="name"
-          required
-          />
+        <input id="profileName" class="form-control" placeholder="Tu nombre" [(ngModel)]="form.name" name="name" required />
       </div>
 
-      <!-- EMAIL -->
       <div class="mb-3">
-        <label class="form-label" for="profileEmail">Email *</label>
-        <input
-          id="profileEmail"
-          type="email"
-          class="form-control"
-          placeholder="tu@email.com"
-          [(ngModel)]="profile.email"
-          name="email"
-          required
-          />
+        <label class="form-label" for="profileEmail">Email</label>
+        <input id="profileEmail" type="email" class="form-control" [value]="email" readonly />
       </div>
 
-      <!-- PASSWORD -->
       <div class="mb-3">
-        <label class="form-label" for="profilePassword">Contraseña</label>
-        <input
-          id="profilePassword"
-          type="password"
-          class="form-control"
-          placeholder="••••••••"
-          [(ngModel)]="profile.password"
-          name="password"
-          />
+        <label class="form-label" for="profilePhone">Teléfono <span class="text-muted">(opcional)</span></label>
+        <input id="profilePhone" type="tel" class="form-control" placeholder="+34 600 000 000" [(ngModel)]="form.phone" name="phone" />
+        <div class="form-text">Solo lo verán los jugadores con los que tengas un partido y los organizadores de tus competiciones.</div>
       </div>
 
-      <!-- IDIOMA -->
       <div class="mb-3">
         <label class="form-label" for="profileLanguage">Idioma</label>
-        <select
-          id="profileLanguage"
-          class="form-select"
-          [(ngModel)]="profile.language"
-          name="language"
-          >
+        <select id="profileLanguage" class="form-select" [(ngModel)]="form.language" name="language">
           <option value="es">Español</option>
           <option value="en">English</option>
           <option value="ca">Valencià</option>
         </select>
       </div>
 
-      <!-- FECHA DE NACIMIENTO -->
       <div class="mb-3">
         <label class="form-label" for="profileBirthdate">Fecha de nacimiento</label>
-        <input
-          id="profileBirthdate"
-          type="date"
-          class="form-control"
-          [(ngModel)]="profile.birthdate"
-          name="birthdate"
-          />
+        <input id="profileBirthdate" type="date" class="form-control" [(ngModel)]="form.birthdate" name="birthdate" />
       </div>
 
-      <!-- SEXO -->
       <div class="mb-3">
         <label class="form-label" for="profileGender">Sexo</label>
-        <select
-          id="profileGender"
-          class="form-select"
-          [(ngModel)]="profile.gender"
-          name="gender"
-          >
+        <select id="profileGender" class="form-select" [(ngModel)]="form.gender" name="gender">
           <option value="">Selecciona opción</option>
           <option value="male">Hombre</option>
           <option value="female">Mujer</option>
@@ -124,15 +67,9 @@
         </select>
       </div>
 
-      <!-- POSICIÓN -->
       <div class="mb-3">
-        <label class="form-label" for="profilePosition">Posición preferida</label>
-        <select
-          id="profilePosition"
-          class="form-select"
-          [(ngModel)]="profile.position"
-          name="position"
-          >
+        <label class="form-label" for="profilePosition">Posición preferida (pádel)</label>
+        <select id="profilePosition" class="form-select" [(ngModel)]="form.position" name="position">
           <option value="">Selecciona posición</option>
           <option value="drive">Drive</option>
           <option value="reves">Revés</option>
@@ -140,71 +77,55 @@
         </select>
       </div>
 
-      <!-- POBLACIÓN -->
       <div class="mb-3">
         <label class="form-label" for="profileCity">Población</label>
-        <input
-          id="profileCity"
-          type="text"
-          class="form-control"
-          placeholder="Población o ciudad"
-          [(ngModel)]="profile.city"
-          name="city"
-          />
+        <input id="profileCity" type="text" class="form-control" placeholder="Población o ciudad" [(ngModel)]="form.city" name="city" />
       </div>
 
-      <!-- ZONA DE PREFERENCIA -->
       <div class="mb-3">
-        <label class="form-label" for="profileZone">Zona de preferencia</label>
-        <select
-          id="profileZone"
-          class="form-select"
-          [(ngModel)]="profile.zone"
-          name="zone"
-          >
+        <label class="form-label" for="profileZone">Zona de juego</label>
+        <select id="profileZone" class="form-select" [(ngModel)]="form.zone" name="zone">
           <option value="">Selecciona zona</option>
-          <option value="north">Zona Norte</option>
-          <option value="center">Zona Centro</option>
-          <option value="south">Zona Sur</option>
+          @for (z of zones; track z.key) {
+            <option [value]="z.key">{{ z.label }}</option>
+          }
         </select>
       </div>
 
-      <!-- NOTIFICACIONES -->
-      <div class="form-check form-switch mb-4">
-        <input
-          class="form-check-input"
-          type="checkbox"
-          id="notifications"
-          [(ngModel)]="profile.notifications"
-          name="notifications"
-          />
-        <label class="form-check-label" for="notifications">
-          Recibir notificaciones
-        </label>
+      <div class="mb-4">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" id="pushEnabled" [(ngModel)]="form.push_enabled" (ngModelChange)="onPushToggle()" name="push_enabled" />
+          <label class="form-check-label" for="pushEnabled">Avisos en el móvil (notificaciones push)</label>
+        </div>
+        <div class="form-text">En tu bandeja de la app verás siempre todos los avisos.</div>
+        @if (pushHint(); as h) {
+          <div class="alert alert-warning py-2 px-3 small mt-2">{{ h }}</div>
+        }
       </div>
 
-      <!-- DEPORTES -->
       <div class="mb-4">
         <h2 class="h6 fw-bold section-title mb-2">Deportes que practicas</h2>
-        <app-sports-selector
-          [showLevel]="true"
-          (sportsSelected)="onSportsSelected($event)"
-        ></app-sports-selector>
+        <app-sports-selector [showLevel]="true" [initial]="initialSports" (sportsSelected)="onSportsSelected($event)"></app-sports-selector>
       </div>
 
-      <!-- SUBMIT -->
-      <button
-        type="submit"
-        class="btn btn-primary w-100 py-2 fw-semibold"
-        [disabled]="loading"
-        >
-        @if (!loading) {
-          <span>Guardar perfil</span>
-        }
-        @if (loading) {
-          <span>Guardando...</span>
-        }
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" [disabled]="loading()">
+        {{ loading() ? 'Guardando...' : 'Guardar perfil' }}
       </button>
+
+      @if (onboarding) {
+        <button type="button" class="btn btn-link w-100 mt-1" (click)="skip()">Saltar por ahora</button>
+      }
     </form>
+
+    @if (!onboarding) {
+      <hr class="my-4" />
+      <div class="d-grid gap-2">
+        <button type="button" class="btn btn-outline-secondary" (click)="logout()">Cerrar sesión</button>
+        <button type="button" class="btn btn-outline-danger" (click)="deleteAccount()">Borrar mi cuenta</button>
+      </div>
+      <p class="small text-muted mt-3 mb-0">
+        Guardamos tu nombre, email y los datos que añadas aquí solo para que funcione la app. Al borrar tu cuenta salen de tus equipos y se eliminan tus datos.
+      </p>
+    }
   </div>
 </section>

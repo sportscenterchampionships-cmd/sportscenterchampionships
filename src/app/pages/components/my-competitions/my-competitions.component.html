@@ -4,37 +4,18 @@
       <h2 class="h5 fw-bold m-0">Mis campeonatos</h2>
 
       <div class="actions">
-        <button
-          type="button"
-          class="action-btn"
-          title="Nuevo campeonato"
-          aria-label="Nuevo campeonato"
-          (click)="onCreateCompetition()"
-          >
+        <a class="action-btn" routerLink="/competition" title="Nuevo campeonato" aria-label="Nuevo campeonato">
           <img class="button-icon" src="assets/icons/championship-new.png" alt="Nuevo" />
-        </button>
-
-        <button
-          type="button"
-          class="action-btn"
-          title="Unirse a campeonato"
-          aria-label="Unirse a campeonato"
-          (click)="onJoinCompetition()"
-          >
+        </a>
+        <a class="action-btn" routerLink="/competition/join" title="Unirse a campeonato" aria-label="Unirse a campeonato">
           <img class="button-icon" src="assets/icons/championship-add.png" alt="Unirse" />
-        </button>
+        </a>
       </div>
     </div>
 
-    @if (codeError) {
-      <div class="alert alert-danger py-2 px-3 small mb-2">
-        {{ codeError }}
-      </div>
-    }
-
     @if (competitions.length > 0) {
       <div class="my-competition-scroll">
-        @for (comp of competitions; track comp) {
+        @for (comp of competitions; track comp.id) {
           <app-competition-card
             [competition]="comp"
           ></app-competition-card>

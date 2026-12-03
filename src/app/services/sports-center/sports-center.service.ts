@@ -1,66 +1,48 @@
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { map } from 'rxjs/operators';
-import { SportCenter, SportCenterZone, SportsCenterFilter } from '../../models/app.interface';
-
-const MOCK_CENTERS: SportCenter[] = [
-  {
-    id: 1,
-    name: 'Sports Center Norte',
-    google_maps_url: 'https://maps.google.com/?q=Sports+Center+Norte',
-    address: 'Av. del Deporte 1',
-    city: 'Madrid',
-    phone: '+34 600 111 111',
-    website: 'https://norte.example.com',
-  },
-  {
-    id: 2,
-    name: 'Polideportivo Central',
-    google_maps_url: 'https://maps.google.com/?q=Polideportivo+Central',
-    address: 'C/ Mayor 22',
-    city: 'Madrid',
-    phone: '+34 600 222 222',
-    website: 'https://central.example.com',
-  },
-  {
-    id: 3,
-    name: 'Club Deportivo Costa',
-    google_maps_url: 'https://maps.google.com/?q=Club+Deportivo+Costa',
-    address: 'Paseo Marítimo s/n',
-    city: 'Valencia',
-    phone: '+34 600 333 333',
-    website: 'https://costa.example.com',
-  },
-];
-
-const MOCK_ZONES: SportCenterZone[] = [
-  { id: 11, sport_center_id: 1, name: 'Pista 1', type: 'exterior' },
-  { id: 12, sport_center_id: 1, name: 'Pista 2', type: 'cubierta' },
-  { id: 21, sport_center_id: 2, name: 'Pabellón A', type: 'cubierta' },
-  { id: 22, sport_center_id: 2, name: 'Campo F11', type: 'exterior' },
-  { id: 31, sport_center_id: 3, name: 'Pista Central', type: 'exterior' },
-];
+import { inject, Injectable } from '@angular/core';
+import { SportCenter, SportCenterInput, SportsCenterFilter } from '../../models/app.interface';
+import { CentersRepository } from '../../core/data/repositories';
+import { AuthService } from '../auth/auth.service';
+import { AppError } from '../core/errors';
 
 @Injectable({ providedIn: 'root' })
 export class SportsCenterService {
-  getCenters(filter?: SportsCenterFilter): Observable<SportCenter[]> {
-    return of(MOCK_CENTERS).pipe(
-      map((list) => {
-        if (!filter) return list;
-        const q = (filter.q || '').toLowerCase().trim();
-        const city = (filter.city || '').toLowerCase().trim();
-        return list.filter((c) => {
-          const matchesQ = !q ||
-            c.name.toLowerCase().includes(q) ||
-            c.address.toLowerCase().includes(q);
-          const matchesCity = !city || c.city.toLowerCase().includes(city);
-          return matchesQ && matchesCity;
-        });
-      })
-    );
+  private repo = inject(CentersRepository);
+  private auth = inject(AuthService);
+
+  list(filter?: SportsCenterFilter): Promise<SportCenter[]> {
+    return this.repo.list(filter);
   }
 
-  getZonesByCenter(centerId: number): Observable<SportCenterZone[]> {
-    return of(MOCK_ZONES.filter((z) => z.sport_center_id === centerId));
+  get(id: string): Promise<SportCenter | null> {
+    return this.repo.get(id);
+  }
+
+  /** Cualquier jugador puede dar de alta un centro; el resto de usuarios podrá usarlo como referencia. */
+  async create(input: SportCenterInput): Promise<SportCenter> {
+    const uid = this.auth.requireUserId();
+    const name = input.name.trim();
+    if (name.length < 3) throw new AppError('El nombre del centro es obligatorio (mínimo 3 letras).');
+    if (!input.city.trim()) throw new AppError('Indica la población del centro.');
+    if (!input.zone) throw new AppError('Indica la zona (Valencia o Paterna y alrededores).');
+    if (input.website && !/^https?:\/\/\S+$/i.test(input.website.trim())) throw new AppError('La web debe empezar por http:// o https://');
+
+    // evitar duplicados evidentes
+    const existing = await this.repo.list({ q: name });
+    if (existing.some((c) => c.name.toLowerCase() === name.toLowerCase() && c.city.toLowerCase() === input.city.trim().toLowerCase())) {
+      throw new AppError('Ya existe un centro con ese nombre en esa población. Búscalo en la lista.');
+    }
+
+    return this.repo.create(
+      {
+        name,
+        address: input.address.trim(),
+        city: input.city.trim(),
+        zone: input.zone,
+        phone: input.phone.trim(),
+        website: input.website.trim(),
+        google_maps_url: input.google_maps_url.trim() || `https://maps.google.com/?q=${encodeURIComponent(name + ' ' + input.city)}`,
+      },
+      uid,
+    );
   }
 }

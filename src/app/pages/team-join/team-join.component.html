@@ -1,89 +1,97 @@
-<section class="team-join container py-3">
-  <header class="page-top-bar mb-3">
-    <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
-    <div>
-      <h1 class="h4 fw-bold m-0">Unirse a un equipo</h1>
-      <small class="text-muted">Busca equipos por deporte, nivel o centro</small>
-    </div>
-  </header>
+<section class="page-shell">
+  <div class="container">
+    <header class="page-top-bar">
+      <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
+      <div>
+        <h1 class="h4 fw-bold m-0">Unirse a un equipo</h1>
+        <small class="text-muted">Busca un equipo y solicita unirte, o entra con un código de invitación</small>
+      </div>
+    </header>
 
-  <form class="filters app-card p-3" (ngSubmit)="search()">
-    <input
-      class="form-control filter-name"
-      type="text"
-      placeholder="Nombre del equipo"
-      [(ngModel)]="filters.name"
-      name="name"
-      />
-
-    <select class="form-select" [(ngModel)]="filters.sport" name="sport">
-      <option value="">Deporte</option>
-      <option value="football">Fútbol</option>
-      <option value="basket">Baloncesto</option>
-      <option value="tennis">Tenis</option>
-      <option value="padel">Pádel</option>
-    </select>
-
-    <select class="form-select" [(ngModel)]="filters.level" name="level">
-      <option value="">Nivel</option>
-      <option value="beginner">Iniciación</option>
-      <option value="intermediate">Intermedio</option>
-      <option value="advanced">Avanzado</option>
-    </select>
-
-    <input
-      class="form-control"
-      type="text"
-      placeholder="Centro deportivo"
-      [(ngModel)]="filters.center"
-      name="center"
-      />
-
-    <button type="submit" class="btn btn-primary filter-submit fw-semibold">
-      Buscar
-    </button>
-  </form>
-
-  @if (feedbackMessage) {
-    <div class="alert alert-success mt-3 py-2 px-3 small" role="status">
-      {{ feedbackMessage }}
-    </div>
-  }
-
-  @if (results.length > 0) {
-    <div class="results mt-4">
-      <h2 class="h6 fw-bold text-muted mb-2">Resultados</h2>
-      <ul class="results-list">
-        @for (team of results; track team) {
-          <li class="team app-card p-3">
-            <div class="card-slot">
-              <app-team-card [team]="team"></app-team-card>
-            </div>
-            <button
-              type="button"
-              class="btn btn-primary join-btn fw-semibold"
-              (click)="requestJoin(team)"
-              >
-              Solicitar unirme
-            </button>
-          </li>
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-8">
+        @if (error(); as e) {
+          <div class="alert alert-danger py-2 px-3 small" role="alert">{{ e }}</div>
         }
-      </ul>
-    </div>
-  }
+        @if (feedback(); as f) {
+          <div class="alert alert-success py-2 px-3 small" role="status">{{ f }}</div>
+        }
 
-  @if (results.length === 0) {
-    <div class="empty app-card p-4 mt-4 text-center">
-      <p class="fw-semibold mb-1">
-        {{ hasSearched ? 'No se han encontrado equipos' : 'Busca un equipo' }}
-      </p>
-      <small class="text-muted">
-        {{
-        hasSearched
-        ? 'Prueba cambiando algún filtro de deporte, nivel o centro.'
-        : 'Usa los filtros para encontrar un equipo disponible.'
-        }}
-      </small>
+        <div class="panel">
+          <h2 class="panel-title">Tengo un código de invitación</h2>
+          <form class="d-flex gap-2" (ngSubmit)="joinWithCode()">
+            <input class="form-control" inputmode="numeric" maxlength="6" placeholder="6 cifras" [(ngModel)]="inviteCode" name="inviteCode" />
+            <button class="btn btn-primary fw-semibold" type="submit">Entrar</button>
+          </form>
+          <small class="text-muted">Con el código entras directamente, sin esperar a que te acepten.</small>
+        </div>
+
+        <div class="panel">
+          <h2 class="panel-title">Buscar equipo</h2>
+          <form class="row g-2" (ngSubmit)="search()">
+            <div class="col-12">
+              <input class="form-control" type="search" placeholder="Nombre del equipo" [(ngModel)]="filters.name" name="name" />
+            </div>
+            <div class="col-6">
+              <select class="form-select" [(ngModel)]="filters.sport" name="sport" aria-label="Deporte">
+                <option value="">Todos los deportes</option>
+                @for (s of sports; track s.key) {
+                  <option [value]="s.key">{{ s.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6">
+              <select class="form-select" [(ngModel)]="filters.gender" name="gender" aria-label="Categoría">
+                <option value="">Todas las categorías</option>
+                @for (g of genders; track g.value) {
+                  <option [value]="g.value">{{ g.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6">
+              <select class="form-select" [(ngModel)]="filters.level" name="level" aria-label="Nivel">
+                <option value="">Todos los niveles</option>
+                @for (l of levels; track l.value) {
+                  <option [value]="l.value">{{ l.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6">
+              <input class="form-control" type="search" placeholder="Centro de juego" [(ngModel)]="filters.center" name="center" />
+            </div>
+            <div class="col-12 d-grid">
+              <button class="btn btn-primary fw-semibold" type="submit" [disabled]="loading()">{{ loading() ? 'Buscando...' : 'Buscar' }}</button>
+            </div>
+          </form>
+        </div>
+
+        @if (hasSearched()) {
+          <div class="panel">
+            <h2 class="panel-title">Resultados <span class="chip">{{ results().length }}</span></h2>
+            @for (t of results(); track t.id) {
+              <div class="row-item">
+                <img class="avatar-sm" [src]="t.image || 'assets/images/team-default.png'" alt="" />
+                <div class="grow">
+                  <strong>{{ t.name }}</strong>
+                  <small>
+                    {{ sportLabel[t.sport] }} · {{ genderLabel[t.gender] }} · {{ levelLabel[t.level] }} · {{ t.members_count }} jugador{{ t.members_count === 1 ? '' : 'es' }}
+                    @if (t.center_name) {
+                      · {{ t.center_name }}
+                    }
+                  </small>
+                </div>
+                @if (t.membership === 'pending') {
+                  <span class="chip chip-warn">Solicitud enviada</span>
+                } @else {
+                  <button class="btn btn-sm btn-outline-primary fw-semibold" type="button" (click)="requestJoin(t)">Solicitar unirme</button>
+                }
+              </div>
+            } @empty {
+              <p class="empty-state mb-0">No hay equipos con esos criterios.</p>
+            }
+          </div>
+        }
+      </div>
     </div>
-  }
+  </div>
 </section>

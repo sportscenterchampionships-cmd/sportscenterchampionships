@@ -1,191 +1,75 @@
-
-import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { MyGamesComponent } from '../components/my-games/my-games.component';
+import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { FooterComponent } from '../../components/footer/footer.component';
-import { MyTeamsComponent } from '../components/my-teams/my-teams.component';
+import { CompetitionSummary, TeamSummary } from '../../models/app.interface';
+import { AuthService } from '../../services/auth/auth.service';
+import { toMessage } from '../../services/core/errors';
+import { CompetitionService } from '../../services/competition/competition.service';
+import { DashboardData, DashboardService } from '../../services/dashboard/dashboard.service';
+import { InviteService } from '../../services/invite/invite.service';
+import { NotificationService } from '../../services/notification/notification.service';
+import { TeamService } from '../../services/team/team.service';
 import { MyCompetitionsComponent } from '../components/my-competitions/my-competitions.component';
-import { Competition, Game, Player, Team } from '../../models/app.interface';
+import { MyGamesComponent } from '../components/my-games/my-games.component';
+import { MyTeamsComponent } from '../components/my-teams/my-teams.component';
+import { PendingActionsComponent } from '../components/pending-actions/pending-actions.component';
 
 @Component({
   selector: 'app-user-dashboard',
   standalone: true,
-  imports: [MyTeamsComponent, MyCompetitionsComponent, MyGamesComponent, FooterComponent],
+  imports: [RouterLink, FooterComponent, MyGamesComponent, MyTeamsComponent, MyCompetitionsComponent, PendingActionsComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-dashboard.component.html',
   styleUrls: ['./user-dashboard.component.css'],
 })
 export class UserDashboardComponent implements OnInit {
+  protected auth = inject(AuthService);
+  protected notifs = inject(NotificationService);
   private router = inject(Router);
+  private dashboard = inject(DashboardService);
+  private teamsApi = inject(TeamService);
+  private competitionsApi = inject(CompetitionService);
+  private invites = inject(InviteService);
 
-  @Input() player: Partial<Player> = {
-    name: 'Jugador',
-    avatar_url: 'assets/images/default-avatar.jpg',
-    notifications: true,
-  };
+  readonly data = signal<DashboardData>({ pending: [], upcoming: [], recent: [] });
+  readonly teams = signal<TeamSummary[]>([]);
+  readonly competitions = signal<CompetitionSummary[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
 
-  @Input() teams: Team[] = [
-    {
-      id: 1,
-      name: 'Ace Masters',
-      sport_id: 1,
-      image: 'assets/images/team-default.png',
-      gender: 'mixed',
-      active: true,
-      created_at: '',
-      updated_at: '',
-    },
-    {
-      id: 2,
-      name: 'Baseline Kings',
-      sport_id: 1,
-      image: 'assets/images/team-default.png',
-      gender: 'mixed',
-      active: true,
-      created_at: '',
-      updated_at: '',
-    },
-  ];
+  private seen = -1;
 
-  @Input() competitions: Competition[] = [
-    {
-      id: 1,
-      sport_id: 1,
-      name: 'Liga Club Tenis',
-      type: 1,
-      level: 3,
-      min_teams: null,
-      max_teams: null,
-      min_players_per_team: null,
-      max_players_per_team: null,
-      start_date: '2025-01-15',
-      end_date: null,
-      location: null,
-      timezone: null,
-      organizer_name: null,
-      organizer_email: null,
-      organizer_phone: null,
-      is_open: true,
-      status: 'iniciada',
-      back_to_back: null,
-      allow_draws: true,
-      points_win: 3,
-      points_draw: 1,
-      points_loss: 0,
-      fee_amount: null,
-      fee_currency: null,
-      description: null,
-      rules_url: null,
-      prizes: null,
-      banner_url: null,
-      is_public: true,
-    },
-    {
-      id: 2,
-      sport_id: 1,
-      name: 'Torneo de Invierno',
-      type: 2,
-      level: 3,
-      min_teams: null,
-      max_teams: null,
-      min_players_per_team: null,
-      max_players_per_team: null,
-      start_date: '2025-02-01',
-      end_date: null,
-      location: null,
-      timezone: null,
-      organizer_name: null,
-      organizer_email: null,
-      organizer_phone: null,
-      is_open: false,
-      status: 'en_espera',
-      back_to_back: null,
-      allow_draws: true,
-      points_win: 3,
-      points_draw: 1,
-      points_loss: 0,
-      fee_amount: null,
-      fee_currency: null,
-      description: null,
-      rules_url: null,
-      prizes: null,
-      banner_url: null,
-      is_public: true,
-    },
-  ];
+  constructor() {
+    // si llegan avisos nuevos (reservas, resultados...), se refresca el panel
+    effect(() => {
+      const n = this.notifs.items().length;
+      untracked(() => {
+        if (this.seen >= 0 && n !== this.seen) void this.load();
+        this.seen = n;
+      });
+    });
+  }
 
-  @Input() games: Game[] = [];
-
-  @Output() openNotifications = new EventEmitter<void>();
-  @Output() openProfile = new EventEmitter<void>();
-
-  ngOnInit(): void {
-    if (!this.games.length && this.teams.length >= 2) {
-      this.games = [
-        {
-          id: 101,
-          competition_id: 1,
-          date: null,
-          type: 'league',
-          sport_id: 'padel',
-          sport_name: 'padel',
-          location: null,
-          level: 3,
-          team1: this.teams[0],
-          team2: this.teams[1],
-          status: 'scheduled',
-          updated_at: '',
-          created_at: '',
-        },
-        {
-          id: 102,
-          competition_id: 1,
-          date: '2025-01-29T19:00:00',
-          type: 'league',
-          sport_id: 'tennis',
-          sport_name: 'tennis',
-          location: 'Club Deportivo Central',
-          level: 3,
-          team1: this.teams[1],
-          team2: this.teams[0],
-          status: 'pending',
-          updated_at: '',
-          created_at: '',
-        },
-        {
-          id: 201,
-          competition_id: 2,
-          date: '2025-02-05T20:00:00',
-          type: 'tournament',
-          sport_id: 'tennis',
-          sport_name: 'tennis',
-          location: 'Real Club de Tenis',
-          level: 3,
-          team1: this.teams[0],
-          team2: this.teams[1],
-          status: 'completed',
-          result: '6-4, 3-6, 7-6',
-          updated_at: '',
-          created_at: '',
-        },
-      ];
+  async ngOnInit(): Promise<void> {
+    const invite = await this.invites.consume();
+    if (invite) {
+      await this.router.navigateByUrl(invite);
+      return;
     }
+    await this.load();
   }
 
-  get displayName(): string {
-    return this.player?.name?.trim() || 'Jugador';
-  }
-
-  get displayAvatar(): string {
-    return this.player?.avatar_url || 'assets/images/default-avatar.jpg';
-  }
-
-  goToNotifications(): void {
-    this.openNotifications.emit();
-    this.router.navigate(['/notifications']);
-  }
-
-  goToProfile(): void {
-    this.openProfile.emit();
-    this.router.navigate(['/user-profile']);
+  async load(): Promise<void> {
+    try {
+      const [data, teams, competitions] = await Promise.all([this.dashboard.load(), this.teamsApi.mine(), this.competitionsApi.mine()]);
+      this.data.set(data);
+      this.teams.set(teams);
+      this.competitions.set(competitions);
+      this.error.set(null);
+    } catch (e) {
+      this.error.set(toMessage(e));
+    } finally {
+      this.loading.set(false);
+    }
   }
 }

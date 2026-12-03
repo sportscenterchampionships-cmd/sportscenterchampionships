@@ -1,26 +1,30 @@
-@if (team) {
-  <article
-    class="team-card app-card"
-    [routerLink]="['/team']"
-    [state]="{ team: team }"
-    [attr.aria-label]="'Ver o editar equipo ' + team.name"
-    >
+@if (pending) {
+  <article class="team-card app-card team-disabled" aria-disabled="true" [attr.aria-label]="'Solicitud pendiente en ' + team.name">
     <div class="image-wrap">
-      <img
-        [src]="team.image || 'assets/images/team-default.png'"
-        [alt]="'Escudo o foto de ' + team.name"
-        />
+      <img [src]="team.image || 'assets/images/team-default.png'" alt="" />
       <div class="my-team-overlay">
         <div class="my-team-info">
           <div class="name">{{ team.name }}</div>
-          @if (team.gender) {
-            <div class="meta-line">
-              <span class="team-pill">{{ team.gender }}</span>
-              @if (team.active === false) {
-                <span class="team-pill">Inactivo</span>
-              }
-            </div>
-          }
+          <div class="meta-line"><span class="team-pill">Solicitud pendiente</span></div>
+        </div>
+      </div>
+    </div>
+  </article>
+} @else {
+  <article class="team-card app-card" [routerLink]="['/team', team.id]" role="link" [attr.aria-label]="'Ver equipo ' + team.name">
+    <div class="image-wrap">
+      <img [src]="team.image || 'assets/images/team-default.png'" [alt]="'Foto de ' + team.name" />
+      <div class="my-team-overlay">
+        <div class="my-team-info">
+          <div class="name">{{ team.name }}</div>
+          <div class="meta-line">
+            <span class="team-pill">{{ sport[team.sport] }}</span>
+            <span class="team-pill">{{ gender[team.gender] }}</span>
+            <span class="team-pill">{{ level[team.level] }}</span>
+            @if (team.my_role === 'captain') {
+              <span class="team-pill">Capitán</span>
+            }
+          </div>
         </div>
       </div>
     </div>

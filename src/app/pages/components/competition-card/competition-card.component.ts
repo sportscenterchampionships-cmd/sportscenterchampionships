@@ -1,29 +1,31 @@
-
-import { Component, Input } from '@angular/core';
-import { Router, RouterModule } from '@angular/router';
-import { Competition } from '../../../models/app.interface';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { COMPETITION_STATUS_LABEL, COMPETITION_TYPE_LABEL, SPORT_LABEL } from '../../../core/domain/constants';
+import { fmtDate } from '../../../core/logic/format';
+import { CompetitionSummary } from '../../../models/app.interface';
 
 @Component({
   selector: 'app-competition-card',
   standalone: true,
-  imports: [RouterModule],
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './competition-card.component.html',
   styleUrls: ['./competition-card.component.css'],
 })
 export class CompetitionCardComponent {
-  @Input() competition?: Competition;
-  @Input() isCreator = false;
+  @Input({ required: true }) competition!: CompetitionSummary;
+  /** En los resultados de búsqueda la tarjeta no navega: la acción se hace con el botón de debajo. */
+  @Input() clickable = true;
 
-  constructor(private router: Router) {}
+  readonly status = COMPETITION_STATUS_LABEL;
+  readonly type = COMPETITION_TYPE_LABEL;
+  readonly sport = SPORT_LABEL;
+  readonly date = fmtDate;
 
-  editCompetition(event: MouseEvent): void {
-    event.stopPropagation();
-    if (!this.competition) return;
-    this.router.navigate(['/competition'], { state: { competition: this.competition } });
+  get image(): string {
+    return this.competition.banner_url || (this.competition.sport === 'tennis' ? 'assets/images/sample-league-tennis.jpeg' : 'assets/images/sample-league-padel.jpeg');
   }
-
-  goToClassification(): void {
-    if (!this.competition?.id) return;
-    this.router.navigate(['/classification', this.competition.id]);
+  get canEdit(): boolean {
+    return this.competition.is_organizer && this.competition.status === 'enrolling';
   }
 }

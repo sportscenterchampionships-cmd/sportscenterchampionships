@@ -133,3 +133,402 @@ body {
     flex: 0 0 320px;
   }
 }
+
+/* =========================================================
+   COMPONENTES COMPARTIDOS (pantallas internas)
+   Un único lugar para el aspecto común de la app.
+   ========================================================= */
+
+.page-shell {
+  min-height: calc(100dvh - var(--header-height));
+  padding: 1rem 0 calc(1.5rem + var(--safe-bottom));
+  background: var(--bg-app);
+}
+
+.page-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.panel {
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.panel-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+}
+
+.panel-hero img.cover {
+  display: block;
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+}
+
+.panel-hero .cover-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1rem 1.1rem;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(24, 32, 44, 0) 20%, rgba(24, 32, 44, 0.82) 100%);
+}
+
+.panel-hero h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+/* Etiquetas */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.chip-ok {
+  background: var(--status-success-bg);
+  border-color: transparent;
+  color: var(--status-success-text);
+}
+.chip-warn {
+  background: var(--status-warning-bg);
+  border-color: transparent;
+  color: var(--status-warning-text);
+}
+.chip-info {
+  background: var(--status-info-bg);
+  border-color: transparent;
+  color: var(--status-info-text);
+}
+.chip-bad {
+  background: #fdecea;
+  border-color: transparent;
+  color: #b3261e;
+}
+.chip-light {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+/* Estados de partido (ampliación de badge-*) */
+.badge-danger {
+  background: #fdecea;
+  color: #b3261e;
+}
+.badge-muted {
+  background: #eceff3;
+  color: var(--text-muted);
+}
+
+/* Filas de lista */
+.row-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.row-item:last-child {
+  border-bottom: 0;
+}
+.row-item .grow {
+  flex: 1;
+  min-width: 0;
+}
+.row-item .grow small {
+  display: block;
+  color: var(--text-muted);
+}
+
+.avatar-sm {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--border-subtle);
+  background: var(--bg-subtle);
+}
+
+/* Datos clave-valor */
+.kv {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  font-size: 0.92rem;
+}
+.kv dt {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Pestañas */
+.tabs-bar {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  margin-bottom: 1rem;
+  scrollbar-width: none;
+}
+.tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+.tab-btn {
+  flex: 0 0 auto;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  padding: 0.4rem 0.95rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.tab-btn.active {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #fff;
+}
+
+/* "Pendiente de ti" */
+.pending-count {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: #e53935;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+}
+.pending-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pending-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  color: var(--text-main);
+  text-decoration: none;
+  border-left: 4px solid var(--status-info-text);
+}
+.pending-item.tone-warning {
+  border-left-color: #f59e0b;
+}
+.pending-item.tone-error {
+  border-left-color: #e53935;
+}
+.pending-item.tone-success {
+  border-left-color: #2e7d32;
+}
+.pending-icon {
+  font-size: 1.4rem;
+}
+.pending-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pending-text small {
+  color: var(--text-muted);
+}
+.pending-go {
+  font-size: 1.4rem;
+  color: var(--text-muted);
+}
+
+/* Tarjeta de equipo deshabilitada (solicitud pendiente) */
+.team-disabled {
+  opacity: 0.6;
+  filter: grayscale(0.7);
+  cursor: not-allowed;
+}
+
+/* Resultado por sets */
+.set-grid {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  max-width: 420px;
+}
+.set-grid .team-col {
+  font-weight: 600;
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.set-grid input {
+  text-align: center;
+}
+.score-line {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+/* Línea de tiempo del partido */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.1rem;
+  border-left: 2px solid var(--border-subtle);
+}
+.timeline li {
+  position: relative;
+  padding: 0 0 0.9rem 0.9rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.timeline li::before {
+  content: '';
+  position: absolute;
+  left: -1.55rem;
+  top: 0.25rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--border-subtle);
+  border: 2px solid var(--bg-surface);
+}
+.timeline li.done {
+  color: var(--text-main);
+}
+.timeline li.done::before {
+  background: #2e7d32;
+}
+.timeline li.current {
+  color: var(--text-main);
+  font-weight: 700;
+}
+.timeline li.current::before {
+  background: var(--brand-accent);
+}
+
+/* Gráfico sencillo de líneas (SVG) */
+.line-chart {
+  width: 100%;
+  height: auto;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 0.35rem;
+}
+
+/* Barras de progreso / estadísticas */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+.stat {
+  background: var(--bg-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+}
+.stat strong {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+.stat span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.progress-slim {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+.progress-slim > div {
+  height: 100%;
+  background: var(--brand-accent);
+}
+
+/* Notificaciones (tono) */
+.tone-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--status-info-text);
+}
+.tone-dot.tone-success {
+  background: #2e7d32;
+}
+.tone-dot.tone-warning {
+  background: #f59e0b;
+}
+.tone-dot.tone-error {
+  background: #e53935;
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 1.5rem 0.5rem;
+}

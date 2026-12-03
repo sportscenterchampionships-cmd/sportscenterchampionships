@@ -1,85 +1,60 @@
-import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { NgClass } from '@angular/common';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SportCard } from '../../../models/app.interface';
+import { LEVELS, SPORTS } from '../../../core/domain/constants';
+import { Level, SportCard, SportKey, SportLevel } from '../../../models/app.interface';
 
 @Component({
   selector: 'app-sports-selector',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [NgClass, FormsModule],
+  changeDetection: ChangeDetectionStrategy.Default,
   templateUrl: './sports-selector.component.html',
   styleUrls: ['./sports-selector.component.css'],
 })
 export class SportsSelectorComponent implements OnInit {
-  @Input() initialSports: SportCard[] | null = null;
+  /** Deportes (y nivel) ya elegidos. */
+  @Input() initial: SportLevel[] = [];
   @Input() showLevel = false;
-  @Output() sportsSelected = new EventEmitter<SportCard[]>();
+  @Output() sportsSelected = new EventEmitter<SportLevel[]>();
 
-  sports: SportCard[] = [
-    {
-      key: 'padel',
-      name: 'Pádel',
-      image: 'assets/images/sports/padel/padel-player-man.jpeg',
-      color: 'color-padel',
-      selected: false,
-      level: '',
-      disabled: false,
-    },
-    {
-      key: 'tennis',
-      name: 'Tenis',
-      image: 'assets/images/sports/tennis/tennis-player-woman.jpeg',
-      color: 'color-tenis',
-      selected: false,
-      level: '',
-      disabled: false,
-    },
-    {
-      key: 'basket',
-      name: 'Baloncesto',
-      image: 'assets/images/sports/basket/basket-player-man.jpeg',
-      color: 'color-baloncesto',
-      selected: false,
-      level: '',
-      disabled: true,
-    },
-    {
-      key: 'football',
-      name: 'Fútbol',
-      image: 'assets/images/sports/football/football-player-woman.jpeg',
-      color: 'color-futbol',
-      selected: false,
-      level: '',
-      disabled: true,
-    },
-  ];
+  readonly levels = LEVELS;
+
+  sports: SportCard[] = SPORTS.map((s) => ({
+    key: s.key,
+    name: s.name,
+    image: s.image,
+    color: s.color,
+    selected: false,
+    level: null,
+    disabled: !s.active,
+  }));
 
   ngOnInit(): void {
-    if (this.initialSports && this.initialSports.length) {
-      const map = new Map(this.initialSports.map((s) => [s.key, s] as const));
-      this.sports = this.sports.map((s) => {
-        const init = map.get(s.key);
-        return init ? { ...s, ...init } : s;
-      });
-      this.emitSelected();
+    for (const s of this.sports) {
+      const init = this.initial.find((i) => i.sport === s.key);
+      if (init && !s.disabled) {
+        s.selected = true;
+        s.level = init.level;
+      }
     }
   }
 
   toggleSport(sport: SportCard): void {
     if (sport.disabled) return;
     sport.selected = !sport.selected;
-    if (!sport.selected) {
-      sport.level = '';
-    }
+    if (!sport.selected) sport.level = null;
     this.emitSelected();
   }
 
-  onLevelChange(): void {
+  onLevelChange(sport: SportCard, value: string): void {
+    sport.level = value ? (Number(value) as Level) : null;
     this.emitSelected();
   }
 
   private emitSelected(): void {
-    const selected = this.sports.filter((s) => s.selected);
-    this.sportsSelected.emit(selected);
+    this.sportsSelected.emit(
+      this.sports.filter((s) => s.selected).map((s): SportLevel => ({ sport: s.key as SportKey, level: s.level })),
+    );
   }
 }

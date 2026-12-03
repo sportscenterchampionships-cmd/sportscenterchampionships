@@ -1,0 +1,330 @@
+<section class="page-shell">
+  <div class="container">
+    <header class="page-top-bar">
+      <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
+      <div>
+        <h1 class="h4 fw-bold m-0">Competición</h1>
+        <small class="text-muted">Calendario, resultados y clasificación</small>
+      </div>
+    </header>
+
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-9">
+        @if (error(); as e) {
+          <div class="alert alert-danger py-2 px-3 small" role="alert">{{ e }}</div>
+        }
+        @if (info(); as i) {
+          <div class="alert alert-success py-2 px-3 small" role="status">{{ i }}</div>
+        }
+
+        @if (detail(); as d) {
+          <!-- CABECERA -->
+          <div class="panel panel-hero">
+            <img class="cover" [src]="d.competition.banner_url || (d.competition.sport === 'tennis' ? 'assets/images/sample-league-tennis.jpeg' : 'assets/images/sample-league-padel.jpeg')" alt="" />
+            <div class="cover-overlay">
+              <h1>{{ d.competition.name }}</h1>
+              <div class="chips">
+                <span class="chip chip-light">{{ status[d.competition.status] }}</span>
+                <span class="chip chip-light">{{ type[d.competition.type] }} · {{ sport[d.competition.sport] }}</span>
+                <span class="chip chip-light">{{ gender[d.competition.gender] }}</span>
+                <span class="chip chip-light">{{ level[d.competition.level] }}</span>
+                @if (d.competition.access === 'private') {
+                  <span class="chip chip-light">🔒 Privada</span>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- INSCRIBIR EQUIPO -->
+          @if (d.competition.status === 'enrolling') {
+            <div class="panel">
+              <h2 class="panel-title">Apuntar un equipo</h2>
+              @if (options().length) {
+                <div class="row g-2 align-items-end">
+                  <div class="col-12 col-md-6">
+                    <label class="form-label" for="joinTeam">Equipo (eres su capitán)</label>
+                    <select id="joinTeam" class="form-select" [(ngModel)]="joinTeamId" name="joinTeam">
+                      <option value="">Selecciona un equipo</option>
+                      @for (o of options(); track o.team.id) {
+                        <option [value]="o.team.id">{{ o.team.name }}{{ o.eligibility.ok ? '' : ' (no cumple)' }}</option>
+                      }
+                    </select>
+                  </div>
+                  @if (isPrivate) {
+                    <div class="col-8 col-md-3">
+                      <label class="form-label" for="joinCode">Código</label>
+                      <input id="joinCode" class="form-control" inputmode="numeric" maxlength="6" [(ngModel)]="joinCode" name="joinCode" />
+                    </div>
+                  }
+                  <div class="col-4 col-md-3 d-grid">
+                    <button class="btn btn-primary fw-semibold" type="button" [disabled]="!joinTeamId || !selectedOption?.eligibility?.ok" (click)="join()">
+                      {{ d.competition.requires_approval && !isPrivate ? 'Solicitar' : 'Apuntar' }}
+                    </button>
+                  </div>
+                </div>
+                @if (selectedOption && !selectedOption.eligibility.ok) {
+                  <ul class="small text-danger mt-2 mb-0 ps-3">
+                    @for (r of selectedOption.eligibility.reasons; track r) {
+                      <li>{{ r }}</li>
+                    }
+                  </ul>
+                }
+                @if (d.competition.requires_approval && !isPrivate) {
+                  <small class="text-muted d-block mt-2">El organizador revisa cada inscripción.</small>
+                }
+              } @else {
+                <p class="small text-muted mb-2">Para apuntar un equipo tienes que ser su capitán.</p>
+                <a class="btn btn-outline-primary fw-semibold" routerLink="/team">Crear un equipo</a>
+              }
+            </div>
+          }
+
+          <!-- MIS EQUIPOS -->
+          @if (d.my_teams.length) {
+            <div class="panel">
+              <h2 class="panel-title">Mis equipos aquí</h2>
+              @for (t of d.my_teams; track t.id) {
+                <div class="row-item">
+                  <img class="avatar-sm" [src]="t.image || 'assets/images/team-default.png'" alt="" />
+                  <div class="grow"><strong>{{ t.name }}</strong></div>
+                  @for (e of d.entries; track e.id) {
+                    @if (e.team_id === t.id && e.status === 'pending') {
+                      <span class="chip chip-warn">Pendiente de aprobación</span>
+                    }
+                  }
+                  @if (t.captain_id === auth.userId() && d.competition.status !== 'finished' && d.competition.status !== 'cancelled') {
+                    <button class="btn btn-sm btn-outline-danger" type="button" (click)="withdraw(t.id, t.name)">Darse de baja</button>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <!-- ORGANIZADOR -->
+          @if (d.is_organizer) {
+            <div class="panel">
+              <h2 class="panel-title">Panel del organizador</h2>
+
+              @if (d.competition.status === 'enrolling') {
+                <p class="small text-muted">
+                  {{ accepted.length }} equipo{{ accepted.length === 1 ? '' : 's' }} inscrito{{ accepted.length === 1 ? '' : 's' }}
+                  (mínimo {{ d.competition.min_teams }}, máximo {{ d.competition.max_teams }}).
+                  Se iniciará sola el {{ date(d.competition.start_date) }} si hay equipos suficientes.
+                </p>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <button class="btn btn-primary fw-semibold" type="button" [disabled]="!canStart" (click)="start()">Iniciar ahora</button>
+                  <a class="btn btn-outline-primary fw-semibold" [routerLink]="['/competition', d.competition.id, 'edit']">Editar</a>
+                </div>
+              } @else if (d.competition.status === 'running') {
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <a class="btn btn-outline-primary fw-semibold" [routerLink]="['/competition', d.competition.id, 'edit']">Editar textos y contacto</a>
+                </div>
+              }
+
+              @if (isPrivate && d.competition.status === 'enrolling') {
+                <div class="mb-3">
+                  <span class="chip chip-info fs-6">Código {{ d.competition.access_code }}</span>
+                  <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button class="btn btn-sm btn-primary" type="button" (click)="share()">Compartir enlace</button>
+                    <button class="btn btn-sm btn-outline-secondary" type="button" (click)="copy()">Copiar enlace</button>
+                    <button class="btn btn-sm btn-link" type="button" (click)="regenerate()">Generar código nuevo</button>
+                  </div>
+                </div>
+              }
+
+              @if (pending.length) {
+                <h3 class="h6 fw-bold">Solicitudes pendientes</h3>
+                @for (e of pending; track e.id) {
+                  <div class="row-item">
+                    <img class="avatar-sm" [src]="e.team.image || 'assets/images/team-default.png'" alt="" />
+                    <div class="grow"><strong>{{ e.team.name }}</strong><small>{{ e.members }} jugadores</small></div>
+                    <button class="btn btn-sm btn-primary fw-semibold" type="button" (click)="resolve(e.id, true)">Aceptar</button>
+                    <button class="btn btn-sm btn-outline-secondary" type="button" (click)="resolve(e.id, false)">Rechazar</button>
+                  </div>
+                }
+              }
+
+              @if ((d.competition.status === 'enrolling' || d.competition.status === 'running') && accepted.length) {
+                <h3 class="h6 fw-bold mt-3">Equipos inscritos</h3>
+                @for (e of accepted; track e.id) {
+                  <div class="row-item">
+                    <img class="avatar-sm" [src]="e.team.image || 'assets/images/team-default.png'" alt="" />
+                    <div class="grow"><strong>{{ e.team.name }}</strong><small>{{ e.members }} jugadores</small></div>
+                    <button class="btn btn-sm btn-outline-danger" type="button" (click)="withdraw(e.team_id, e.team.name)">Retirar</button>
+                  </div>
+                }
+              }
+
+              @if (d.competition.status === 'enrolling' || d.competition.status === 'running') {
+                <button class="btn btn-sm btn-outline-danger mt-3" type="button" (click)="cancelCompetition()">Cancelar competición</button>
+              }
+            </div>
+          }
+
+          <!-- PESTAÑAS -->
+          <div class="tabs-bar" role="tablist">
+            @for (t of tabs; track t.key) {
+              <button type="button" class="tab-btn" role="tab" [class.active]="tab() === t.key" [attr.aria-selected]="tab() === t.key" (click)="setTab(t.key)">{{ t.label }}</button>
+            }
+          </div>
+
+          <!-- INFORMACIÓN -->
+          @if (tab() === 'info') {
+            <div class="panel">
+              <h2 class="panel-title">Datos de la competición</h2>
+              <dl class="kv">
+                <dt>Zona</dt><dd>{{ zone[d.competition.zone] }}</dd>
+                <dt>Formato</dt><dd>Liga · {{ d.competition.double_round ? 'ida y vuelta' : 'un partido contra cada equipo' }}</dd>
+                <dt>Equipos</dt><dd>{{ accepted.length }} inscritos (mín. {{ d.competition.min_teams }} · máx. {{ d.competition.max_teams }})</dd>
+                <dt>Inicio</dt><dd>{{ date(d.competition.start_date) }}</dd>
+                @if (d.competition.end_date) {
+                  <dt>Fin previsto</dt><dd>{{ date(d.competition.end_date) }}</dd>
+                }
+                <dt>Puntuación</dt>
+                <dd>
+                  Victoria {{ d.competition.points_win }}
+                  @if (d.competition.allow_draws) { · empate {{ d.competition.points_draw }} }
+                  · derrota {{ d.competition.points_loss }}
+                </dd>
+                @if (d.center) {
+                  <dt>Sede</dt><dd>{{ d.center.name }}, {{ d.center.city }}</dd>
+                }
+                <dt>Organizador</dt>
+                <dd>
+                  @if (d.organizer_visible) {
+                    {{ d.competition.organizer_name }}<br />
+                    <a [href]="'mailto:' + d.competition.organizer_email">{{ d.competition.organizer_email }}</a><br />
+                    <a [href]="'tel:' + d.competition.organizer_phone">{{ d.competition.organizer_phone }}</a>
+                  } @else {
+                    {{ d.competition.organizer_name }} <span class="text-muted">(el contacto lo ven los equipos participantes)</span>
+                  }
+                </dd>
+              </dl>
+            </div>
+
+            @if (d.competition.description) {
+              <div class="panel">
+                <h2 class="panel-title">Descripción</h2>
+                <p class="mb-0" style="white-space: pre-line">{{ d.competition.description }}</p>
+              </div>
+            }
+            @if (d.competition.rules) {
+              <div class="panel">
+                <h2 class="panel-title">Reglas</h2>
+                <p class="mb-0" style="white-space: pre-line">{{ d.competition.rules }}</p>
+              </div>
+            }
+
+            <div class="panel">
+              <h2 class="panel-title">Equipos inscritos <span class="chip">{{ accepted.length }}</span></h2>
+              @for (e of accepted; track e.id) {
+                <div class="row-item">
+                  <img class="avatar-sm" [src]="e.team.image || 'assets/images/team-default.png'" alt="" />
+                  <div class="grow"><strong>{{ e.team.name }}</strong><small>{{ e.members }} jugadores</small></div>
+                </div>
+              } @empty {
+                <p class="empty-state mb-0">Todavía no hay equipos inscritos.</p>
+              }
+            </div>
+          }
+
+          <!-- CALENDARIO -->
+          @if (tab() === 'calendar') {
+            @for (r of rounds(); track r.round) {
+              <div class="panel">
+                <h2 class="panel-title">Jornada {{ r.round }} <small class="text-muted fw-normal">semana del {{ date(r.week) }}</small></h2>
+                @for (g of r.list; track g.game.id) {
+                  <a class="row-item text-decoration-none text-reset" [routerLink]="['/game', g.game.id]">
+                    <div class="grow">
+                      <strong>{{ g.home.name }} vs {{ g.away.name }}</strong>
+                      <small>
+                        @if (g.game.result) { {{ resultText(g.game.result) }} }
+                        @else if (g.starts_at) { {{ dateTime(g.starts_at) }}@if (g.location) { · {{ g.location }} } }
+                        @else { Pendiente de reservar pista }
+                      </small>
+                    </div>
+                    <span class="badge-status" [class]="badge(g.game.status)">{{ statusLabel[g.game.status] }}</span>
+                  </a>
+                }
+              </div>
+            } @empty {
+              <div class="panel empty-state">El calendario se genera cuando empieza la competición.</div>
+            }
+          }
+
+          <!-- RESULTADOS -->
+          @if (tab() === 'results') {
+            <div class="panel">
+              <h2 class="panel-title">Resultados</h2>
+              @for (g of played(); track g.game.id) {
+                <a class="row-item text-decoration-none text-reset" [routerLink]="['/game', g.game.id]">
+                  <div class="grow">
+                    <strong>{{ g.home.name }} vs {{ g.away.name }}</strong>
+                    <small>Jornada {{ g.game.round }}</small>
+                  </div>
+                  <span class="fw-bold">{{ resultText(g.game.result) }}</span>
+                </a>
+              } @empty {
+                <p class="empty-state mb-0">Todavía no hay resultados.</p>
+              }
+            </div>
+          }
+
+          <!-- CLASIFICACIÓN -->
+          @if (tab() === 'standings') {
+            <div class="panel">
+              <h2 class="panel-title">Clasificación</h2>
+              <app-classification [competitionId]="id" [embedded]="true"></app-classification>
+            </div>
+          }
+
+          <!-- ESTADÍSTICAS -->
+          @if (tab() === 'stats') {
+            @if (stats(); as s) {
+              <div class="panel">
+                <h2 class="panel-title">Progreso</h2>
+                <div class="progress-slim"><div [style.width.%]="s.progress_pct"></div></div>
+                <small class="text-muted">{{ s.finished_games }} de {{ s.total_games }} partidos jugados ({{ s.progress_pct }} %)</small>
+              </div>
+
+              <div class="panel">
+                <h2 class="panel-title">Datos curiosos</h2>
+                <div class="stat-grid">
+                  <div class="stat"><strong>{{ s.home_win_pct === null ? '—' : s.home_win_pct + ' %' }}</strong><span>Victorias del equipo local</span></div>
+                  <div class="stat"><strong>{{ s.best_attack?.team || '—' }}</strong><span>Mejor ataque ({{ s.best_attack?.games_for ?? 0 }} juegos)</span></div>
+                  <div class="stat"><strong>{{ s.best_defense?.team || '—' }}</strong><span>Mejor defensa ({{ s.best_defense?.games_against ?? 0 }} en contra)</span></div>
+                  <div class="stat"><strong>{{ s.longest_streak?.team || '—' }}</strong><span>Racha de {{ s.longest_streak?.length ?? 0 }} victorias</span></div>
+                </div>
+              </div>
+
+              @if (chart(); as c) {
+                <div class="panel">
+                  <h2 class="panel-title">Puntos por jornada</h2>
+                  <svg class="line-chart" [attr.viewBox]="'0 0 ' + c.W + ' ' + c.H" role="img" aria-label="Evolución de puntos por jornada">
+                    <line [attr.x1]="26" [attr.x2]="c.W - 10" [attr.y1]="c.baseY" [attr.y2]="c.baseY" stroke="#d5dae2" />
+                    <line [attr.x1]="26" [attr.x2]="c.W - 10" [attr.y1]="c.topY" [attr.y2]="c.topY" stroke="#eceff3" />
+                    <text x="2" [attr.y]="c.topY + 4" font-size="10" fill="#5f6b7a">{{ c.max }}</text>
+                    <text x="12" [attr.y]="c.baseY + 4" font-size="10" fill="#5f6b7a">0</text>
+                    @for (x of c.xs; track x.label) {
+                      <text [attr.x]="x.x" [attr.y]="c.H - 6" font-size="10" text-anchor="middle" fill="#5f6b7a">J{{ x.label }}</text>
+                    }
+                    @for (l of c.lines; track l.team) {
+                      <polyline [attr.points]="l.points" fill="none" [attr.stroke]="l.color" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+                    }
+                  </svg>
+                  <div class="legend">
+                    @for (l of c.lines; track l.team) {
+                      <span><i [style.background]="l.color"></i>{{ l.team }}</span>
+                    }
+                  </div>
+                </div>
+              }
+            } @else {
+              <div class="panel empty-state">Las estadísticas aparecen cuando empieza la competición.</div>
+            }
+          }
+        }
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,38 +1,29 @@
-@if (competition) {
-  <article
-    class="competition-card app-card"
-    [attr.aria-label]="'Ver competición ' + competition.name"
-    (click)="goToClassification()"
-    >
-    @if (isCreator) {
-      <button
-        type="button"
-        class="edit-btn"
-        aria-label="Editar competición"
-        title="Editar competición"
-        (click)="editCompetition($event)"
-        >
-        ✎
-      </button>
-    }
-    <div class="image-wrap">
-      <img
-        [src]="competition.banner_url || 'assets/images/sports-center.jpeg'"
-        [alt]="'Imagen de ' + competition.name"
-        />
-      <div class="competition-overlay">
-        <div class="competition-info">
-          <div class="name">{{ competition.name }}</div>
-          <div class="meta-row">
-            @if (competition.status) {
-              <span class="meta-tag">{{ competition.status }}</span>
-            }
-            @if (competition.start_date) {
-              <span class="meta-tag">{{ competition.start_date }}</span>
-            }
-          </div>
+<article
+  class="competition-card app-card"
+  [attr.role]="clickable ? 'link' : null"
+  [routerLink]="clickable ? ['/competition', competition.id] : null"
+  [attr.aria-label]="'Competición ' + competition.name"
+>
+  @if (canEdit && clickable) {
+    <a class="edit-btn" [routerLink]="['/competition', competition.id, 'edit']" (click)="$event.stopPropagation()" aria-label="Editar competición" title="Editar competición">✎</a>
+  }
+  <div class="image-wrap">
+    <img [src]="image" [alt]="'Imagen de ' + competition.name" />
+    <div class="competition-overlay">
+      <div class="competition-info">
+        <div class="name">{{ competition.name }}</div>
+        <div class="meta-row">
+          <span class="meta-tag">{{ status[competition.status] }}</span>
+          <span class="meta-tag">{{ type[competition.type] }} · {{ sport[competition.sport] }}</span>
+          <span class="meta-tag">{{ competition.status === 'enrolling' ? 'Inicio ' + date(competition.start_date) : competition.teams_count + ' equipos' }}</span>
+          @if (competition.access === 'private') {
+            <span class="meta-tag">🔒 Privada</span>
+          }
+          @if (competition.is_organizer) {
+            <span class="meta-tag">Organizador</span>
+          }
         </div>
       </div>
     </div>
-  </article>
-}
+  </div>
+</article>

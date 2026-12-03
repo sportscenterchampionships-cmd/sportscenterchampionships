@@ -1,0 +1,149 @@
+<section class="page-shell">
+  <div class="container">
+    <header class="page-top-bar">
+      <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
+      <div>
+        <h1 class="h4 fw-bold m-0">Equipo</h1>
+        <small class="text-muted">Ficha, compañeros e invitaciones</small>
+      </div>
+    </header>
+
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-8">
+        @if (error(); as e) {
+          <div class="alert alert-danger py-2 px-3 small" role="alert">{{ e }}</div>
+        }
+        @if (info(); as i) {
+          <div class="alert alert-success py-2 px-3 small" role="status">{{ i }}</div>
+        }
+
+        @if (detail(); as d) {
+          <div class="panel panel-hero">
+            <img class="cover" [src]="d.team.image || 'assets/images/team-default.png'" alt="" />
+            <div class="cover-overlay">
+              <h1>{{ d.team.name }}</h1>
+              <div class="chips">
+                <span class="chip chip-light">{{ sport[d.team.sport] }}</span>
+                <span class="chip chip-light">{{ gender[d.team.gender] }}</span>
+                <span class="chip chip-light">{{ level[d.team.level] }}</span>
+                @if (d.team.zone) {
+                  <span class="chip chip-light">{{ zone[d.team.zone] }}</span>
+                }
+              </div>
+            </div>
+          </div>
+
+          @if (isCaptain) {
+            <div class="d-flex gap-2 mb-3">
+              <a class="btn btn-outline-primary fw-semibold flex-fill" [routerLink]="['/team', d.team.id, 'edit']">Editar equipo</a>
+            </div>
+          }
+
+          <!-- SOLICITUDES (capitán) -->
+          @if (isCaptain && d.requests.length) {
+            <div class="panel">
+              <h2 class="panel-title">Solicitudes para unirse <span class="chip chip-warn">{{ d.requests.length }}</span></h2>
+              @for (r of d.requests; track r.player_id) {
+                <div class="row-item">
+                  <img class="avatar-sm" [src]="r.avatar_url || 'assets/images/default-avatar.jpg'" alt="" />
+                  <div class="grow"><strong>{{ r.name }}</strong></div>
+                  <button class="btn btn-sm btn-primary fw-semibold" type="button" (click)="resolve(r.player_id, true)">Aceptar</button>
+                  <button class="btn btn-sm btn-outline-secondary" type="button" (click)="resolve(r.player_id, false)">Rechazar</button>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- JUGADORES -->
+          <div class="panel">
+            <h2 class="panel-title">Jugadores <span class="chip">{{ d.members.length }}</span></h2>
+            @for (m of d.members; track m.player_id) {
+              <div class="row-item">
+                <img class="avatar-sm" [src]="m.avatar_url || 'assets/images/default-avatar.jpg'" alt="" />
+                <div class="grow">
+                  <strong>{{ m.name }}</strong>
+                  @if (m.role === 'captain') {
+                    <small>Capitán</small>
+                  }
+                </div>
+                @if (m.role === 'captain') {
+                  <span class="chip chip-info">Capitán</span>
+                }
+              </div>
+            }
+
+            @if (isCaptain && otherMembers.length) {
+              <div class="d-flex gap-2 mt-3">
+                <select class="form-select" [(ngModel)]="newCaptainId" name="newCaptain" aria-label="Nuevo capitán">
+                  <option value="">Ceder la capitanía a...</option>
+                  @for (m of otherMembers; track m.player_id) {
+                    <option [value]="m.player_id">{{ m.name }}</option>
+                  }
+                </select>
+                <button class="btn btn-outline-secondary fw-semibold" type="button" [disabled]="!newCaptainId" (click)="transfer()">Ceder</button>
+              </div>
+            }
+          </div>
+
+          <!-- INVITAR -->
+          @if (isCaptain) {
+            <div class="panel">
+              <h2 class="panel-title">Invitar compañeros</h2>
+              <p class="small text-muted">Quien use este enlace o código entra directamente en el equipo.</p>
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="chip chip-info fs-6">Código {{ d.team.invite_code }}</span>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-primary fw-semibold" type="button" (click)="share()">Compartir enlace</button>
+                <button class="btn btn-outline-secondary" type="button" (click)="copyLink()">Copiar enlace</button>
+                <button class="btn btn-link" type="button" (click)="regenerate()">Generar código nuevo</button>
+              </div>
+            </div>
+          }
+
+          <!-- CENTRO Y DISPONIBILIDAD -->
+          <div class="panel">
+            <h2 class="panel-title">Dónde y cuándo juega</h2>
+            <dl class="kv">
+              <dt>Centro (local)</dt>
+              <dd>
+                @if (d.center; as c) {
+                  {{ c.name }}, {{ c.city }}
+                  @if (c.google_maps_url) {
+                    · <a [href]="c.google_maps_url" target="_blank" rel="noopener">Mapa</a>
+                  }
+                } @else {
+                  Sin centro
+                }
+              </dd>
+              <dt>Disponibilidad</dt>
+              <dd>
+                @for (a of availability; track a.label) {
+                  <div>{{ a.label }}: {{ a.ranges }}</div>
+                } @empty {
+                  Sin definir
+                }
+              </dd>
+            </dl>
+          </div>
+
+          <!-- COMPETICIONES -->
+          <div class="panel">
+            <h2 class="panel-title">Competiciones</h2>
+            @for (c of d.competitions; track c.id) {
+              <a class="row-item text-decoration-none text-reset" [routerLink]="['/competition', c.id]">
+                <div class="grow"><strong>{{ c.name }}</strong></div>
+                <span class="chip">{{ compStatus[c.status] }}</span>
+              </a>
+            } @empty {
+              <p class="empty-state mb-0">Todavía no está inscrito en ninguna competición.</p>
+            }
+            <a class="btn btn-outline-primary w-100 mt-2 fw-semibold" routerLink="/competition/join">Buscar competiciones</a>
+          </div>
+
+          <button class="btn btn-outline-danger w-100" type="button" (click)="leave()">Salir del equipo</button>
+        }
+      </div>
+    </div>
+  </div>
+</section>

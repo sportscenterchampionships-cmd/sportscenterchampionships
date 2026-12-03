@@ -1,210 +1,72 @@
-.classification-header {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.title-area {
-  min-width: 0;
-}
-
-.subtitle {
-  color: var(--text-muted);
-  font-size: 0.84rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.competition-thumb {
-  margin: 0;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid var(--border-subtle);
-  flex-shrink: 0;
-}
-
-.competition-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+.table-scroll {
+  overflow-x: auto;
 }
 
 .standings {
   width: 100%;
-  overflow: hidden;
-}
-
-.standings-content {
-  padding: 0.35rem 0;
-}
-
-.row {
-  display: grid;
-  gap: 0.35rem;
-  align-items: center;
-  padding: 0.6rem 0.75rem;
-  margin: 0;
-  font-size: 0.85rem;
-}
-
-.row.header {
-  background: var(--bg-subtle);
-  color: var(--text-muted);
-  font-weight: 700;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.standing-row + .standing-row {
-  border-top: 1px solid var(--border-subtle);
-}
-
-.row.cols-6 {
-  grid-template-columns: minmax(0, 1.8fr) repeat(4, minmax(0, 0.65fr)) minmax(0, 0.9fr);
-}
-
-.row.cols-5 {
-  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 0.7fr)) minmax(0, 0.95fr);
-}
-
-.cell {
-  min-width: 0;
-}
-
-.team-col {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  overflow: hidden;
-}
-
-.pos-badge {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-main);
-  font-size: 0.74rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.pos-badge.top-pos {
-  background: var(--status-info-bg);
-  border-color: transparent;
-  color: var(--status-info-text);
-}
-
-.team-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-  border: 1px solid var(--border-subtle);
-  flex-shrink: 0;
-}
-
-.team-name {
-  font-weight: 600;
-  color: var(--text-main);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.stat,
-.pts {
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.pts {
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.standing-row.leader .pts {
-  color: var(--brand-accent);
-  font-weight: 800;
-}
-
-/* Detalles de competición */
-.details-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.badge-pill {
-  font-size: 0.74rem;
-  font-weight: 600;
-  padding: 0.25rem 0.65rem;
-  border-radius: var(--radius-pill);
-  background: var(--bg-subtle);
-  color: var(--text-muted);
-  border: 1px solid var(--border-subtle);
-}
-
-.badge-pill.is-active {
-  background: var(--status-success-bg);
-  color: var(--status-success-text);
-  border-color: transparent;
-}
-
-.details-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0.65rem 1rem;
-}
-
-@media (min-width: 640px) {
-  .details-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .competition-thumb {
-    width: 68px;
-    height: 68px;
-  }
-}
-
-.detail {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  align-items: baseline;
+  border-collapse: collapse;
   font-size: 0.88rem;
 }
 
-.detail.full {
-  grid-column: 1 / -1;
+.standings th,
+.standings td {
+  padding: 0.5rem 0.4rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
 }
 
-.label {
-  font-weight: 600;
+.standings th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
   color: var(--text-muted);
 }
 
-.value {
-  color: var(--text-main);
-  word-break: break-word;
+.standings .team {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 150px;
+}
+
+.standings .pos {
+  width: 28px;
+  font-weight: 700;
+}
+
+.standings .pts {
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.standings tr.withdrawn {
+  opacity: 0.55;
+}
+
+.standings tbody tr:first-child .pos {
+  color: #b8860b;
+}
+
+.form-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.form-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c4c9d0;
+}
+.form-dots i.f-W {
+  background: #2e7d32;
+}
+.form-dots i.f-L {
+  background: #e53935;
+}
+.form-dots i.f-D {
+  background: #f59e0b;
 }

@@ -1,37 +1,23 @@
-import { Component } from '@angular/core';
-import { Observable } from 'rxjs';
-import { SupabaseService } from '../../services/core/supabase.service';
-import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth/auth.service';
+import { NotificationService } from '../../services/notification/notification.service';
 
 @Component({
   selector: 'app-header',
-  imports: [CommonModule],
+  imports: [RouterLink],
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './header.component.html',
   styleUrl: './header.component.css',
 })
 export class HeaderComponent {
-  user$: Observable<any>;
+  protected auth = inject(AuthService);
+  protected notifs = inject(NotificationService);
+  private router = inject(Router);
 
-  constructor(
-    private authService: AuthService,
-    private supabase: SupabaseService,
-    private router: Router
-  ) {
-    this.user$ = this.authService.user$;
-  }
-
-  login() {
-    this.router.navigateByUrl('/login');
-  }
-
-  logout() {
-    this.authService.logout();
-  }
-
-  loginWithGoogle() {
-    this.supabase.signInWithGoogle();
+  async logout() {
+    await this.auth.signOut();
+    await this.router.navigateByUrl('/');
   }
 }
