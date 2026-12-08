@@ -94,6 +94,11 @@ export class DashboardService {
       out.push({ id: `req-${r.competition.id}`, icon: '📨', tone: 'info', text: `${r.count} solicitud${r.count > 1 ? 'es' : ''} de inscripción`, detail: r.competition.name, link: `/competition/${r.competition.id}` });
     }
     for (const v of games) {
+      if (v.game.status === 'scheduled') {
+        // modo "el organizador reserva": las pistas de los partidos anunciados le tocan a él
+        out.push({ id: `org-book-${v.game.id}`, icon: '📅', tone: 'warning', text: `Reserva pista: ${v.home.name} vs ${v.away.name}`, detail: `${v.competition_name} · jornada ${v.game.round}`, link: `/game/${v.game.id}` });
+        continue;
+      }
       const disputed = v.game.status === 'disputed';
       out.push({
         id: `org-${v.game.id}`,

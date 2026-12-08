@@ -4,7 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
 import { SportCenterComponent } from '../../components/sport-center/sport-center.component';
 import { clearDraft, loadDraft, saveDraft } from '../../core/draft';
-import { ACTIVE_SPORTS, GENDERS, LEVELS } from '../../core/domain/constants';
+import { ACTIVE_SPORTS, GENDERS, isValidLevel, levelOptions } from '../../core/domain/constants';
 import { cloneAvailability, defaultAvailability } from '../../core/logic/availability';
 import { DayAvailability, Gender, Level, SportCenter, SportKey } from '../../models/app.interface';
 import { AuthService } from '../../services/auth/auth.service';
@@ -38,7 +38,6 @@ export class TeamFormComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
-  readonly levels = LEVELS;
   readonly genders = GENDERS;
   readonly sports = ACTIVE_SPORTS;
 
@@ -71,8 +70,13 @@ export class TeamFormComponent implements OnInit {
     }
   }
 
-  selectLevel(l: Level): void {
-    this.team.level = l;
+  /** Niveles del deporte elegido (cada deporte tiene su escala). */
+  get levels() {
+    return this.team.sport ? levelOptions(this.team.sport) : [];
+  }
+
+  onSportChange(): void {
+    if (this.team.sport && !isValidLevel(this.team.sport, this.team.level)) this.team.level = null;
   }
 
   onCenterSelected(c: SportCenter | null): void {

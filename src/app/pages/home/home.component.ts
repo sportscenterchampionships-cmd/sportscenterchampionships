@@ -3,13 +3,14 @@ import { NgClass } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { HeaderComponent } from '../../components/header/header.component';
 import { FooterComponent } from '../../components/footer/footer.component';
+import { InstallGuideComponent } from '../components/install-guide/install-guide.component';
 import { SPORTS } from '../../core/domain/constants';
 import { AuthService } from '../../services/auth/auth.service';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [NgClass, RouterLink, HeaderComponent, FooterComponent],
+  imports: [NgClass, RouterLink, HeaderComponent, FooterComponent, InstallGuideComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.css'],

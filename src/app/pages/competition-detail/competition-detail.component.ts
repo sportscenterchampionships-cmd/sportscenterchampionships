@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
-import { COMPETITION_STATUS_LABEL, COMPETITION_TYPE_LABEL, GENDER_LABEL, LEVEL_LABEL, SPORT_LABEL, ZONE_LABEL } from '../../core/domain/constants';
+import { BOOKING_MODE_LABEL, COMPETITION_STATUS_LABEL, COMPETITION_TYPE_LABEL, GENDER_LABEL, levelLabel, levelRangeText, SPORT_LABEL, ZONE_LABEL } from '../../core/domain/constants';
 import { Eligibility } from '../../core/logic/eligibility';
 import { fmtDate, fmtDateTime } from '../../core/logic/format';
 import { STATUS_LABEL, statusBadgeClass } from '../../core/logic/game-flow';
@@ -10,13 +10,13 @@ import { formatResult } from '../../core/logic/result';
 import { CompetitionStats } from '../../core/logic/stats';
 import { CompetitionDetail, GameView, Team } from '../../models/app.interface';
 import { AuthService } from '../../services/auth/auth.service';
-import { CompetitionService } from '../../services/competition/competition.service';
+import { BracketView, CompetitionService, LadderInfo } from '../../services/competition/competition.service';
 import { toMessage } from '../../services/core/errors';
 import { GameService } from '../../services/game/game.service';
 import { InviteService } from '../../services/invite/invite.service';
 import { ClassificationComponent } from '../classification/classification.component';
 
-type Tab = 'info' | 'calendar' | 'results' | 'standings' | 'stats';
+type Tab = 'info' | 'bracket' | 'calendar' | 'results' | 'standings' | 'stats';
 const COLORS = ['#2563eb', '#e53935', '#2e7d32', '#f59e0b', '#8e24aa', '#00897b', '#6d4c41', '#546e7a'];
 
 @Component({
@@ -34,19 +34,32 @@ export class CompetitionDetailComponent implements OnInit {
   private router = inject(Router);
 
   readonly id = this.route.snapshot.paramMap.get('id')!;
-  readonly tabs: { key: Tab; label: string }[] = [
+  private readonly leagueTabs: { key: Tab; label: string }[] = [
     { key: 'info', label: 'Información' },
     { key: 'calendar', label: 'Calendario' },
     { key: 'results', label: 'Resultados' },
     { key: 'standings', label: 'Clasificación' },
     { key: 'stats', label: 'Estadísticas' },
   ];
+  private readonly tournamentTabs: { key: Tab; label: string }[] = [
+    { key: 'info', label: 'Información' },
+    { key: 'bracket', label: 'Cuadro' },
+    { key: 'calendar', label: 'Partidos' },
+    { key: 'results', label: 'Resultados' },
+    { key: 'stats', label: 'Estadísticas' },
+  ];
+
+  get tabs(): { key: Tab; label: string }[] {
+    return this.detail()?.competition.type === 'tournament' ? this.tournamentTabs : this.leagueTabs;
+  }
 
   readonly status = COMPETITION_STATUS_LABEL;
   readonly type = COMPETITION_TYPE_LABEL;
   readonly sport = SPORT_LABEL;
   readonly gender = GENDER_LABEL;
-  readonly level = LEVEL_LABEL;
+  readonly levelLabel = levelLabel;
+  readonly levelRangeText = levelRangeText;
+  readonly bookingMode = BOOKING_MODE_LABEL;
   readonly zone = ZONE_LABEL;
   readonly statusLabel = STATUS_LABEL;
   readonly badge = statusBadgeClass;
@@ -57,6 +70,9 @@ export class CompetitionDetailComponent implements OnInit {
   readonly detail = signal<CompetitionDetail | null>(null);
   readonly games = signal<GameView[]>([]);
   readonly stats = signal<CompetitionStats | null>(null);
+  readonly bracket = signal<BracketView | null>(null);
+  readonly ladder = signal<LadderInfo | null>(null);
+  seasonStart = '';
   readonly tab = signal<Tab>('info');
   readonly error = signal<string | null>(null);
   readonly info = signal<string | null>(null);
@@ -135,10 +151,13 @@ export class CompetitionDetailComponent implements OnInit {
       const [games, stats] = started ? await Promise.all([this.gamesApi.listByCompetition(this.id), this.comps.stats(this.id)]) : [[], null];
       this.games.set(games);
       this.stats.set(stats);
+      const c = d.competition;
+      this.bracket.set(c.type === 'tournament' && started ? await this.comps.bracket(this.id) : null);
+      this.ladder.set(d.upper || d.lower ? await this.comps.ladderInfo(this.id) : null);
       this.options.set(d.competition.status === 'enrolling' ? await this.comps.eligibleTeams(this.id) : []);
       if (first) {
         const wanted = this.route.snapshot.queryParamMap.get('tab') as Tab | null;
-        this.tab.set(wanted && this.tabs.some((t) => t.key === wanted) ? wanted : started ? 'standings' : 'info');
+        this.tab.set(wanted && this.tabs.some((t) => t.key === wanted) ? wanted : started ? (c.type === 'tournament' ? 'bracket' : 'standings') : 'info');
         const firstOk = this.options().find((o) => o.eligibility.ok);
         if (firstOk) this.joinTeamId = firstOk.team.id;
       }
@@ -189,6 +208,23 @@ export class CompetitionDetailComponent implements OnInit {
   async cancelCompetition(): Promise<void> {
     if (!confirm('¿Cancelar la competición? Se avisará a todos los participantes.')) return;
     await this.run(() => this.comps.cancel(this.id), 'Competición cancelada.');
+  }
+
+  reopen(): Promise<void> {
+    return this.run(() => this.comps.reopen(this.id), 'Competición reabierta.');
+  }
+
+  startSeason(): Promise<void> {
+    if (!confirm('Se crearán las ligas de la nueva temporada con los equipos que se quedan, suben y bajan. ¿Continuar?')) return Promise.resolve();
+    return this.run(async () => {
+      const created = await this.comps.startNextSeason(this.id, this.seasonStart);
+      this.info.set(`Nueva temporada creada: ${created.map((c) => c.name).join(', ')}.`);
+    });
+  }
+
+  /** Nombre de cada ronda del torneo (Octavos, Cuartos, Semifinales, Final). */
+  roundTitle(round: number): string {
+    return this.bracket()?.rounds.find((r) => r.round === round)?.name ?? `Jornada ${round}`;
   }
 
   regenerate(): Promise<void> {

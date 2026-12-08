@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
-import { ACTIVE_SPORTS, GENDER_LABEL, GENDERS, LEVEL_LABEL, LEVELS, SPORT_LABEL } from '../../core/domain/constants';
-import { TeamFilter, TeamSummary } from '../../models/app.interface';
+import { ACTIVE_SPORTS, GENDER_LABEL, GENDERS, levelLabel, levelOptions, SPORT_LABEL } from '../../core/domain/constants';
+import { SportKey, TeamFilter, TeamSummary } from '../../models/app.interface';
 import { toMessage } from '../../services/core/errors';
 import { TeamService } from '../../services/team/team.service';
 
@@ -19,14 +19,22 @@ export class TeamJoinComponent {
   private teams = inject(TeamService);
   private router = inject(Router);
 
-  readonly levels = LEVELS;
+  readonly levelLabel = levelLabel;
   readonly genders = GENDERS;
   readonly sports = ACTIVE_SPORTS;
-  readonly levelLabel = LEVEL_LABEL;
   readonly genderLabel = GENDER_LABEL;
   readonly sportLabel = SPORT_LABEL;
 
   filters: TeamFilter = { name: '', sport: '', level: '', gender: '', center: '' };
+
+  /** Niveles del deporte elegido (cada deporte tiene su escala). */
+  get levels() {
+    return this.filters.sport ? levelOptions(this.filters.sport as SportKey) : [];
+  }
+
+  onSportChange(): void {
+    this.filters.level = '';
+  }
   inviteCode = '';
 
   readonly results = signal<TeamSummary[]>([]);

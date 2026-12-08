@@ -24,14 +24,65 @@ export const SPORT_IMAGE: Record<SportKey, string> = {
   tennis: 'assets/images/sports/tennis/tennis-field-1.jpeg',
 };
 
-export const LEVELS: { value: Level; label: string }[] = [
-  { value: 1, label: 'Principiante' },
-  { value: 2, label: 'Intermedio' },
-  { value: 3, label: 'Avanzado' },
-  { value: 4, label: 'Competición' },
-];
+/* ------------------------------- Niveles -------------------------------
+ * Pádel: de 2 a 5 en pasos de 0,25.   Tenis: 1 Principiante · 2 Intermedio · 3 Avanzado · 4 Competición.
+ */
+export const LEVEL_SCALE: Record<SportKey, { min: number; max: number; step: number }> = {
+  padel: { min: 2, max: 5, step: 0.25 },
+  tennis: { min: 1, max: 4, step: 1 },
+};
 
-export const LEVEL_LABEL: Record<Level, string> = { 1: 'Principiante', 2: 'Intermedio', 3: 'Avanzado', 4: 'Competición' };
+export const TENNIS_LEVEL_LABEL: Record<number, string> = { 1: 'Principiante', 2: 'Intermedio', 3: 'Avanzado', 4: 'Competición' };
+
+export interface LevelDef {
+  value: number;
+  label: string;
+}
+
+const fmtNum = (n: number) => n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function levelLabel(sport: SportKey, level: number): string {
+  return sport === 'tennis' ? TENNIS_LEVEL_LABEL[level] ?? String(level) : fmtNum(level);
+}
+
+export function levelOptions(sport: SportKey): LevelDef[] {
+  const { min, max, step } = LEVEL_SCALE[sport];
+  const out: LevelDef[] = [];
+  for (let v = min; v <= max + 1e-9; v += step) {
+    const value = Math.round(v * 100) / 100;
+    out.push({ value, label: levelLabel(sport, value) });
+  }
+  return out;
+}
+
+export function isValidLevel(sport: SportKey, level: unknown): level is number {
+  if (typeof level !== 'number' || !Number.isFinite(level)) return false;
+  const { min, max, step } = LEVEL_SCALE[sport];
+  if (level < min || level > max) return false;
+  return Math.abs(Math.round((level - min) / step) * step - (level - min)) < 1e-9;
+}
+
+/** Diferencia máxima de nivel permitida por defecto al apuntarse. */
+export function defaultTolerance(sport: SportKey): number {
+  return sport === 'padel' ? 0.5 : 0;
+}
+
+export function toleranceOptions(sport: SportKey): LevelDef[] {
+  return sport === 'padel'
+    ? [0, 0.25, 0.5, 0.75, 1].map((v) => ({ value: v, label: v === 0 ? 'Nivel exacto' : `± ${fmtNum(v)}` }))
+    : [0, 1].map((v) => ({ value: v, label: v === 0 ? 'Nivel exacto' : '± 1 nivel' }));
+}
+
+export function isValidTolerance(sport: SportKey, t: unknown): t is number {
+  return typeof t === 'number' && toleranceOptions(sport).some((o) => Math.abs(o.value - t) < 1e-9);
+}
+
+/** Texto del rango admitido: «Intermedio» o «entre 3,00 y 4,00». */
+export function levelRangeText(sport: SportKey, level: number, tolerance: number): string {
+  if (tolerance <= 0) return levelLabel(sport, level);
+  const { min, max } = LEVEL_SCALE[sport];
+  return `entre ${levelLabel(sport, Math.max(min, level - tolerance))} y ${levelLabel(sport, Math.min(max, level + tolerance))}`;
+}
 
 export const GENDERS: { value: Gender; label: string }[] = [
   { value: 'mixed', label: 'Mixto' },
@@ -86,8 +137,19 @@ export const RULES = {
   GRACE_DAYS: 7,
   /** Solape mínimo entre disponibilidades para proponer un hueco. */
   MIN_OVERLAP_MINUTES: 90,
-  /** 0 = el nivel del equipo debe coincidir exactamente con el de la competición. */
-  LEVEL_TOLERANCE: 0,
+  /** Aplazar un partido: como máximo hasta este nº de días después de su semana original. */
+  POSTPONE_MAX_DAYS: 30,
+  /** Incomparecencias seguidas que expulsan a un equipo de la competición. */
+  NO_SHOW_CONSECUTIVE_LIMIT: 2,
+  /** Incomparecencias totales que expulsan a un equipo de la competición. */
+  NO_SHOW_TOTAL_LIMIT: 3,
+  /** Disponibilidad mínima de un equipo. */
+  MIN_AVAILABILITY_DAYS: 3,
+  MIN_AVAILABILITY_MINUTES: 120,
+  /** Torneos de eliminatorias. */
+  TOURNAMENT_MIN_TEAMS: 4,
+  TOURNAMENT_MAX_TEAMS: 16,
+  MAX_BLACKOUT_RANGES: 10,
   /** Mejor de 3 sets (el tercero puede ser un súper tie-break). */
   BEST_OF: 3,
   /** Puntuación del walkover (derrota por incomparecencia). */
@@ -100,5 +162,10 @@ export const COMPETITION_STATUS_LABEL = {
   finished: 'Finalizada',
   cancelled: 'Cancelada',
 } as const;
+
+/** Puntos por defecto de una liga: victoria 3 · empate 0 · derrota 1. */
+export const DEFAULT_POINTS = { win: 3, draw: 0, loss: 1 } as const;
+
+export const BOOKING_MODE_LABEL = { teams: 'Los equipos (el local reserva)', organizer: 'El organizador reserva' } as const;
 
 export const COMPETITION_TYPE_LABEL = { league: 'Liga', tournament: 'Torneo' } as const;

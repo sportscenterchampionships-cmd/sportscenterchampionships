@@ -6,12 +6,13 @@ import { AuthService } from '../../services/auth/auth.service';
 import { toMessage } from '../../services/core/errors';
 import { NotificationService } from '../../services/notification/notification.service';
 import { PushService } from '../../services/notification/push.service';
+import { InstallGuideComponent } from '../components/install-guide/install-guide.component';
 import { NotificationComponent } from '../components/notification/notification.component';
 
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [NotificationComponent, BackButtonComponent],
+  imports: [NotificationComponent, BackButtonComponent, InstallGuideComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notifications.component.html',
   styleUrls: ['./notifications.component.css'],

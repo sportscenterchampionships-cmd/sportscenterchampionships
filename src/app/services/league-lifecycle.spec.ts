@@ -110,7 +110,7 @@ describe('Ciclo de vida completo (servicios + datos simulados)', () => {
     const table = await comps.standings('comp-invierno');
     expect(table.length).toBe(4);
     expect(table.every((r) => r.played === 3)).toBeTrue();
-    expect(table.reduce((s, r) => s + r.points, 0)).toBe(6 * 3); // 6 partidos x 3 puntos
+    expect(table.reduce((s, r) => s + r.points, 0)).toBe(6 * 4); // 6 partidos x (3 victoria + 1 derrota)
     expect((await comps.stats('comp-invierno')).progress_pct).toBe(100);
     expect((await inbox('sofia')).some((n) => n.type === 'competition_finished')).toBeTrue();
   });
@@ -118,8 +118,8 @@ describe('Ciclo de vida completo (servicios + datos simulados)', () => {
   it('no inicia la liga si faltan equipos y avisa una vez al día al organizador', async () => {
     clock.advance(DAY * 6); // pasa la fecha de inicio (comp-invierno: 3 equipos, mínimo 4)
     await login('luis');
+    expect(await comps.processDue()).toBe(1); // solo arranca la Copa (4 equipos); Invierno sigue sin empezar
     expect(await comps.processDue()).toBe(0);
-    await comps.processDue();
     const missing = (await inbox('luis')).filter((n) => n.type === 'competition_min_teams_missing');
     expect(missing.length).toBe(1);
     expect((await comps.get('comp-invierno')).competition.status).toBe('enrolling');
@@ -183,7 +183,7 @@ describe('Ciclo de vida completo (servicios + datos simulados)', () => {
     expect(mine.some((g) => g.status === 'rest')).toBeTrue();
     expect(mine.some((g) => g.status === 'finished')).toBeTrue(); // ronda 1 ya jugada
     const table = await comps.standings('comp-otono');
-    expect(table.find((r) => r.team_id === 't-rednet')!.withdrawn).toBeTrue();
+    expect(table.find((r) => r.team_id === 't-rednet')!.exit).toBe('withdrawn');
   });
 
   it('disputa e incomparecencia las resuelve el organizador', async () => {

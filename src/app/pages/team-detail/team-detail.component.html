@@ -25,7 +25,7 @@
               <div class="chips">
                 <span class="chip chip-light">{{ sport[d.team.sport] }}</span>
                 <span class="chip chip-light">{{ gender[d.team.gender] }}</span>
-                <span class="chip chip-light">{{ level[d.team.level] }}</span>
+                <span class="chip chip-light">{{ levelLabel(d.team.sport, d.team.level) }}</span>
                 @if (d.team.zone) {
                   <span class="chip chip-light">{{ zone[d.team.zone] }}</span>
                 }
@@ -64,10 +64,17 @@
                   <strong>{{ m.name }}</strong>
                   @if (m.role === 'captain') {
                     <small>Capitán</small>
+                  } @else if (m.is_guest) {
+                    <small>Juega con el equipo pero no usa la app</small>
                   }
                 </div>
                 @if (m.role === 'captain') {
                   <span class="chip chip-info">Capitán</span>
+                } @else if (m.is_guest) {
+                  <span class="chip">Sin cuenta</span>
+                  @if (isCaptain) {
+                    <button class="btn btn-sm btn-outline-secondary" type="button" (click)="removeGuest(m.player_id, m.name)">Quitar</button>
+                  }
                 }
               </div>
             }
@@ -84,6 +91,28 @@
               </div>
             }
           </div>
+
+          <!-- COMPAÑEROS SIN CUENTA -->
+          @if (isCaptain) {
+            <div class="panel">
+              <h2 class="panel-title">Añadir compañero sin cuenta</h2>
+              <p class="small text-muted">
+                Si un compañero no quiere darse de alta en la app pero juega con vosotros, añádelo tú. Cuenta como jugador del equipo,
+                pero no recibe avisos: el capitán es quien gestiona todo.
+              </p>
+              <form class="row g-2" (ngSubmit)="addGuest()">
+                <div class="col-12 col-md-6">
+                  <input class="form-control" placeholder="Nombre" [(ngModel)]="guest.name" name="guestName" aria-label="Nombre del compañero" />
+                </div>
+                <div class="col-8 col-md-4">
+                  <input class="form-control" type="tel" placeholder="Teléfono (opcional)" [(ngModel)]="guest.phone" name="guestPhone" aria-label="Teléfono del compañero" />
+                </div>
+                <div class="col-4 col-md-2 d-grid">
+                  <button class="btn btn-primary fw-semibold" type="submit">Añadir</button>
+                </div>
+              </form>
+            </div>
+          }
 
           <!-- INVITAR -->
           @if (isCaptain) {

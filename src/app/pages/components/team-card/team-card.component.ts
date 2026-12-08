@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { GENDER_LABEL, LEVEL_LABEL, SPORT_LABEL } from '../../../core/domain/constants';
+import { GENDER_LABEL, levelLabel, SPORT_LABEL } from '../../../core/domain/constants';
 import { TeamSummary } from '../../../models/app.interface';
 
 @Component({
@@ -15,7 +15,7 @@ export class TeamCardComponent {
   @Input({ required: true }) team!: TeamSummary;
 
   readonly gender = GENDER_LABEL;
-  readonly level = LEVEL_LABEL;
+  readonly levelLabel = levelLabel;
   readonly sport = SPORT_LABEL;
 
   get pending(): boolean {

@@ -1,20 +1,21 @@
 <div class="dashboard-shell">
   <section class="dashboard-hero">
     <div class="hero-overlay"></div>
-    <div class="container hero-content">
-      <header class="dashboard-header on-hero">
-        <a class="user-info clickable" routerLink="/user-profile" aria-label="Ver o editar perfil">
-          <img [src]="auth.avatar()" class="avatar" [alt]="'Avatar de ' + auth.displayName()" />
-          <div>
-            <h1 class="h4 fw-bold greeting m-0">Hola, {{ auth.displayName() }}</h1>
-            <span class="subtitle">Bienvenido de nuevo</span>
-          </div>
+    <div class="hero-inner">
+      <header class="hero-card">
+        <a class="hero-user" routerLink="/user-profile" aria-label="Ver o editar mi perfil">
+          <img [src]="auth.avatar()" class="hero-avatar" [alt]="'Foto de ' + auth.displayName()" />
+          <span class="hero-text">
+            <span class="hero-hello">Hola,</span>
+            <span class="hero-name">{{ auth.displayName() }}</span>
+            <span class="hero-sub">Tu panel de juego</span>
+          </span>
         </a>
 
-        <a class="notif-btn" routerLink="/notifications" title="Notificaciones" aria-label="Ir a notificaciones">
-          🔔
+        <a class="notif-pill" [class.has-unread]="notifs.unread() > 0" routerLink="/notifications" [attr.aria-label]="'Avisos: ' + notifs.unread() + ' sin leer'">
+          <span>Avisos</span>
           @if (notifs.unread() > 0) {
-            <span class="notif-dot"></span>
+            <span class="notif-count">{{ notifs.unread() > 9 ? '9+' : notifs.unread() }}</span>
           }
         </a>
       </header>

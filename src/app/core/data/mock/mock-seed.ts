@@ -6,7 +6,6 @@ import {
   DayAvailability,
   Game,
   GameResult,
-  Level,
   Profile,
   SetScore,
   SportCenter,
@@ -37,7 +36,7 @@ export interface DbShape {
   notifications: AppNotification[];
 }
 
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 export const DEMO_PASSWORD = 'demo1234';
 
 const seededRng = (seed: number): Rng => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -73,10 +72,32 @@ export function buildSeed(now: Date): DbShape {
     position: i % 2 ? 'reves' : 'drive',
     birthdate: null,
     gender: null,
-    sports: sports.map((sport) => ({ sport, level: 2 as Level })),
+    sports: sports.map((sport) => ({ sport, level: sport === 'padel' ? 3.5 : 2 })),
     push_enabled: false,
+    is_guest: false,
+    managed_by: null,
     created_at: iso,
   }));
+
+  // compañero ficticio (sin cuenta) gestionado por la capitana de Ace Valencia
+  profiles.push({
+    id: 'g-ruben',
+    name: 'Rubén (sin cuenta)',
+    email: '',
+    phone: null,
+    language: 'es',
+    avatar_url: null,
+    zone: 'valencia',
+    city: null,
+    position: null,
+    birthdate: null,
+    gender: null,
+    sports: [],
+    push_enabled: false,
+    is_guest: true,
+    managed_by: 'u-sofia',
+    created_at: iso,
+  });
 
   /* ------------------------------- Centros ------------------------------ */
   const center = (id: string, name: string, address: string, city: string, zone: ZoneKey, n: number): SportCenter => ({
@@ -108,7 +129,7 @@ export function buildSeed(now: Date): DbShape {
     name,
     sport,
     gender,
-    level: 2,
+    level: sport === 'padel' ? 3.5 : 2,
     zone: centers.find((c) => c.id === centerId)?.zone ?? null,
     center_id: centerId,
     image: null,
@@ -142,6 +163,7 @@ export function buildSeed(now: Date): DbShape {
     member('t-vibora', 'dani', 'player', 'pending'), // solicitud pendiente de aceptar por la capitana
     member('t-ace', 'sofia', 'captain'),
     member('t-ace', 'javi', 'player'),
+    { team_id: 't-ace', player_id: 'g-ruben', role: 'player', status: 'active', created_at: iso },
     member('t-rednet', 'carla', 'captain'),
     member('t-rednet', 'dani', 'player'),
     member('t-solo', 'javi', 'captain'),
@@ -152,7 +174,9 @@ export function buildSeed(now: Date): DbShape {
     sport: 'padel',
     type: 'league',
     gender: 'mixed',
-    level: 2,
+    level: 3.5,
+    level_tolerance: 0.5,
+    booking_mode: 'teams',
     zone: 'valencia',
     access: 'open',
     access_code: null,
@@ -168,10 +192,15 @@ export function buildSeed(now: Date): DbShape {
     organizer_phone: '',
     description: '',
     rules: '',
+    upper_competition_id: null,
+    promote_count: 1,
+    relegate_count: 1,
+    season: 1,
+    blackout_ranges: [],
     allow_draws: false,
     points_win: 3,
-    points_draw: 1,
-    points_loss: 0,
+    points_draw: 0,
+    points_loss: 1,
     banner_url: null,
     status: 'enrolling',
     flags: {},
@@ -201,6 +230,7 @@ export function buildSeed(now: Date): DbShape {
     name: 'Liga Pádel Valencia · Invierno',
     ...org('luis'),
     start_date: day(5),
+    blackout_ranges: [{ from: day(20), to: day(40), label: 'Navidad' }],
     description: 'Nueva liga de invierno, solo ida. ¡Faltan equipos!',
     rules: 'Los equipos deben tener 2 jugadores activos. Un partido por semana.',
   });
@@ -210,6 +240,7 @@ export function buildSeed(now: Date): DbShape {
     ...org('marta'),
     access: 'private',
     access_code: '123456',
+    booking_mode: 'organizer',
     min_teams: 2,
     max_teams: 6,
     start_date: day(10),
@@ -221,6 +252,8 @@ export function buildSeed(now: Date): DbShape {
     ...org('pablo'),
     sport: 'tennis',
     gender: 'male',
+    level: 2,
+    level_tolerance: 0,
     center_id: 'c-ruzafa',
     min_teams: 2,
     max_teams: 8,
@@ -228,7 +261,32 @@ export function buildSeed(now: Date): DbShape {
     requires_approval: true,
     description: 'Liga individual masculina. Las inscripciones las aprueba el organizador.',
   });
-  const competitions = [running, enrolling, priv, tennis];
+  const lower = base({
+    id: 'comp-segunda',
+    name: 'Liga Pádel Valencia · Segunda división',
+    ...org('ana'),
+    level: 3,
+    level_tolerance: 0.5,
+    upper_competition_id: 'comp-otono',
+    promote_count: 1,
+    relegate_count: 1,
+    min_teams: 4,
+    max_teams: 6,
+    start_date: day(20),
+    description: 'Segunda división de la Liga Otoño: el primero asciende y el último de Primera desciende.',
+  });
+  const cup = base({
+    id: 'comp-copa',
+    name: 'Copa Pádel Valencia (eliminatorias)',
+    ...org('marta'),
+    type: 'tournament',
+    booking_mode: 'organizer',
+    min_teams: 4,
+    max_teams: 16,
+    start_date: day(2),
+    description: 'Torneo de partido único: ganas y pasas, pierdes y quedas eliminado.',
+  });
+  const competitions = [running, enrolling, priv, tennis, lower, cup];
 
   const entry = (competition_id: string, team_id: string, status: CompetitionEntry['status'] = 'accepted'): CompetitionEntry => ({
     id: `e-${competition_id}-${team_id}`,
@@ -242,6 +300,7 @@ export function buildSeed(now: Date): DbShape {
   const entries: CompetitionEntry[] = [
     ...['t-smashers', 't-vibora', 't-ace', 't-rednet'].map((t) => entry('comp-otono', t)),
     ...['t-smashers', 't-vibora', 't-ace'].map((t) => entry('comp-invierno', t)), // falta 1 para el mínimo
+    ...['t-smashers', 't-vibora', 't-ace', 't-rednet'].map((t) => entry('comp-copa', t)),
   ];
 
   /* ------------------------------- Partidos ----------------------------- */
@@ -259,6 +318,7 @@ export function buildSeed(now: Date): DbShape {
       sets: sc,
       winner_team_id: v.winner === 'home' ? g.home_team_id : g.away_team_id,
       walkover: false,
+      walkover_reason: null,
       reported_by_team_id: byHome ? g.home_team_id : g.away_team_id,
       reported_at: reportedAt,
       confirmed_at: confirmed ? reportedAt : null,

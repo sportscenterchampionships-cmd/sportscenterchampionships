@@ -1,0 +1,65 @@
+@if (compact) {
+  @if (!install.standalone()) {
+    <details class="install-details">
+      <summary>¿Cómo instalo la app para recibir avisos?</summary>
+      <ng-container *ngTemplateOutlet="guide"></ng-container>
+    </details>
+  }
+} @else {
+  <section class="install-section" id="instalar">
+    <div class="container">
+      <div class="install-head">
+        <h2 class="h4 fw-bold m-0">Instala la app para recibir avisos</h2>
+        <p class="text-muted mb-0">
+          Los avisos de partidos, reservas y resultados llegan al móvil como notificaciones. Para eso hay que
+          <strong>instalar la app en tu móvil</strong> y <strong>permitir las notificaciones</strong>.
+        </p>
+      </div>
+      <ng-container *ngTemplateOutlet="guide"></ng-container>
+    </div>
+  </section>
+}
+
+<ng-template #guide>
+  @if (install.standalone()) {
+    <div class="install-ok">
+      <strong>✅ La app ya está instalada.</strong>
+      <span>Solo falta activar los avisos en tu perfil y permitirlos cuando el móvil lo pida.</span>
+      <a class="btn btn-primary btn-sm fw-semibold" routerLink="/user-profile">Ir a mi perfil</a>
+    </div>
+  } @else {
+    @if (install.canPrompt()) {
+      <div class="install-ok">
+        <strong>Tu navegador permite instalarla ahora mismo.</strong>
+        <button class="btn btn-primary btn-sm fw-semibold" type="button" (click)="installNow()">Instalar app</button>
+      </div>
+    }
+
+    <div class="tabs-bar" role="tablist">
+      <button type="button" class="tab-btn" role="tab" [class.active]="tab() === 'ios'" [attr.aria-selected]="tab() === 'ios'" (click)="tab.set('ios')">iPhone</button>
+      <button type="button" class="tab-btn" role="tab" [class.active]="tab() === 'android'" [attr.aria-selected]="tab() === 'android'" (click)="tab.set('android')">Android</button>
+    </div>
+
+    <ol class="install-steps">
+      @for (s of steps; track s.title; let i = $index) {
+        <li>
+          <span class="step-n">{{ i + 1 }}</span>
+          <div class="step-body">
+            <strong>{{ s.title }}</strong>
+            <p>{{ s.text }}</p>
+            @if (s.image) {
+              <img [src]="s.image" [alt]="s.alt ?? s.title" loading="lazy" width="260" height="170" />
+            }
+          </div>
+        </li>
+      }
+    </ol>
+
+    @if (tab() === 'ios') {
+      <p class="small text-muted mb-0">
+        Si no te llegó la pregunta: <strong>Ajustes del iPhone → Notificaciones → Sports Championships → Permitir notificaciones</strong>.
+        En un ordenador la app funciona igual, pero los avisos al móvil requieren tenerla instalada en el móvil.
+      </p>
+    }
+  }
+</ng-template>

@@ -27,7 +27,7 @@
                 <span class="chip chip-light">{{ status[d.competition.status] }}</span>
                 <span class="chip chip-light">{{ type[d.competition.type] }} · {{ sport[d.competition.sport] }}</span>
                 <span class="chip chip-light">{{ gender[d.competition.gender] }}</span>
-                <span class="chip chip-light">{{ level[d.competition.level] }}</span>
+                <span class="chip chip-light">Nivel {{ levelLabel(d.competition.sport, d.competition.level) }}</span>
                 @if (d.competition.access === 'private') {
                   <span class="chip chip-light">🔒 Privada</span>
                 }
@@ -161,6 +161,32 @@
             </div>
           }
 
+          @if (d.is_organizer && d.competition.status === 'cancelled') {
+            <div class="panel">
+              <h2 class="panel-title">Competición cancelada</h2>
+              <p class="small text-muted">Puedes reabrirla: volverá al estado en el que estaba cuando la cancelaste y se avisará a los participantes.</p>
+              <button class="btn btn-primary fw-semibold" type="button" (click)="reopen()">Reabrir competición</button>
+            </div>
+          }
+
+          @if (d.is_organizer && ladder(); as l) {
+            @if (d.competition.status === 'finished' && l.all_finished && !l.next_season_started) {
+              <div class="panel">
+                <h2 class="panel-title">Nueva temporada</h2>
+                <p class="small text-muted">
+                  Todas las divisiones han terminado. Se crearán las ligas de la temporada siguiente con los equipos que se quedan,
+                  los que <strong>ascienden</strong> y los que <strong>descienden</strong>.
+                </p>
+                <div class="d-flex gap-2">
+                  <input class="form-control" type="date" [(ngModel)]="seasonStart" name="seasonStart" aria-label="Inicio de la nueva temporada" />
+                  <button class="btn btn-primary fw-semibold" type="button" [disabled]="!seasonStart" (click)="startSeason()">Crear</button>
+                </div>
+              </div>
+            } @else if (l.next_season_started) {
+              <div class="alert alert-info small">La nueva temporada de estas divisiones ya está creada.</div>
+            }
+          }
+
           <!-- PESTAÑAS -->
           <div class="tabs-bar" role="tablist">
             @for (t of tabs; track t.key) {
@@ -174,18 +200,48 @@
               <h2 class="panel-title">Datos de la competición</h2>
               <dl class="kv">
                 <dt>Zona</dt><dd>{{ zone[d.competition.zone] }}</dd>
-                <dt>Formato</dt><dd>Liga · {{ d.competition.double_round ? 'ida y vuelta' : 'un partido contra cada equipo' }}</dd>
+                <dt>Nivel</dt><dd>{{ levelLabel(d.competition.sport, d.competition.level) }} · admite {{ levelRangeText(d.competition.sport, d.competition.level, d.competition.level_tolerance) }}</dd>
+                <dt>Formato</dt>
+                <dd>
+                  @if (d.competition.type === 'tournament') { Torneo de eliminatorias · partido único }
+                  @else { Liga · {{ d.competition.double_round ? 'ida y vuelta' : 'un partido contra cada equipo' }} }
+                </dd>
+                <dt>Reservas</dt><dd>{{ bookingMode[d.competition.booking_mode] }}</dd>
+                @if (d.competition.blackout_ranges.length) {
+                  <dt>Sin juego</dt>
+                  <dd>
+                    @for (b of d.competition.blackout_ranges; track $index) {
+                      <div>{{ date(b.from) }} – {{ date(b.to) }}@if (b.label) { · {{ b.label }} }</div>
+                    }
+                  </dd>
+                }
+                @if (d.upper || d.lower) {
+                  <dt>Divisiones</dt>
+                  <dd>
+                    @if (d.upper) {
+                      <div>Superior: <a [routerLink]="['/competition', d.upper.id]">{{ d.upper.name }}</a> · ascienden {{ d.competition.promote_count }} · descienden {{ d.competition.relegate_count }}</div>
+                    }
+                    @if (d.lower) {
+                      <div>Inferior: <a [routerLink]="['/competition', d.lower.id]">{{ d.lower.name }}</a></div>
+                    }
+                  </dd>
+                }
+                @if (d.competition.season > 1) {
+                  <dt>Temporada</dt><dd>{{ d.competition.season }}</dd>
+                }
                 <dt>Equipos</dt><dd>{{ accepted.length }} inscritos (mín. {{ d.competition.min_teams }} · máx. {{ d.competition.max_teams }})</dd>
                 <dt>Inicio</dt><dd>{{ date(d.competition.start_date) }}</dd>
                 @if (d.competition.end_date) {
                   <dt>Fin previsto</dt><dd>{{ date(d.competition.end_date) }}</dd>
                 }
-                <dt>Puntuación</dt>
-                <dd>
-                  Victoria {{ d.competition.points_win }}
-                  @if (d.competition.allow_draws) { · empate {{ d.competition.points_draw }} }
-                  · derrota {{ d.competition.points_loss }}
-                </dd>
+                @if (d.competition.type === 'league') {
+                  <dt>Puntuación</dt>
+                  <dd>
+                    Victoria {{ d.competition.points_win }}
+                    @if (d.competition.allow_draws) { · empate {{ d.competition.points_draw }} }
+                    · derrota {{ d.competition.points_loss }}
+                  </dd>
+                }
                 @if (d.center) {
                   <dt>Sede</dt><dd>{{ d.center.name }}, {{ d.center.city }}</dd>
                 }
@@ -232,7 +288,10 @@
           @if (tab() === 'calendar') {
             @for (r of rounds(); track r.round) {
               <div class="panel">
-                <h2 class="panel-title">Jornada {{ r.round }} <small class="text-muted fw-normal">semana del {{ date(r.week) }}</small></h2>
+                <h2 class="panel-title">
+                  {{ d.competition.type === 'tournament' ? roundTitle(r.round) : 'Jornada ' + r.round }}
+                  <small class="text-muted fw-normal">semana del {{ date(r.week) }}</small>
+                </h2>
                 @for (g of r.list; track g.game.id) {
                   <a class="row-item text-decoration-none text-reset" [routerLink]="['/game', g.game.id]">
                     <div class="grow">
@@ -270,6 +329,40 @@
             </div>
           }
 
+          <!-- CUADRO (torneos) -->
+          @if (tab() === 'bracket') {
+            @if (bracket(); as b) {
+              @if (b.champion; as ch) {
+                <div class="panel text-center">
+                  <div class="small text-muted">🏆 Campeón</div>
+                  <h2 class="h4 fw-bold m-0">{{ ch.name }}</h2>
+                </div>
+              }
+              @for (r of b.rounds; track r.round) {
+                <div class="panel">
+                  <h2 class="panel-title">{{ r.name }}</h2>
+                  @for (m of r.matches; track m.slot) {
+                    <div class="row-item">
+                      <div class="grow">
+                        @if (m.status === 'bye') {
+                          <strong>{{ m.home?.name }}</strong><small>Pasa directo a la siguiente ronda</small>
+                        } @else {
+                          <div [class.fw-bold]="m.winner_id === m.home?.id">{{ m.home?.name ?? 'Por determinar' }}</div>
+                          <div [class.fw-bold]="m.winner_id === m.away?.id">{{ m.away?.name ?? 'Por determinar' }}</div>
+                        }
+                      </div>
+                      @if (m.game_id) {
+                        <a class="btn btn-sm btn-outline-primary" [routerLink]="['/game', m.game_id]">Ver partido</a>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            } @else {
+              <div class="panel empty-state">El cuadro se genera cuando empieza el torneo.</div>
+            }
+          }
+
           <!-- CLASIFICACIÓN -->
           @if (tab() === 'standings') {
             <div class="panel">
@@ -297,7 +390,7 @@
                 </div>
               </div>
 
-              @if (chart(); as c) {
+              @if (d.competition.type === 'league' && chart(); as c) {
                 <div class="panel">
                   <h2 class="panel-title">Puntos por jornada</h2>
                   <svg class="line-chart" [attr.viewBox]="'0 0 ' + c.W + ' ' + c.H" role="img" aria-label="Evolución de puntos por jornada">

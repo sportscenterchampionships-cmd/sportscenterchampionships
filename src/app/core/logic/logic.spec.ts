@@ -14,8 +14,12 @@ function game(over: Partial<Game> & Pick<Game, 'home_team_id' | 'away_team_id'>)
     id: 'g' + Math.random(),
     competition_id: 'c1',
     round: 1,
+    slot: 0,
     leg: 1,
     week_start: '2027-01-11',
+    original_week_start: '2027-01-11',
+    postponements: [],
+    postponed_by_team_id: null,
     status: 'scheduled',
     booking: null,
     result: null,
@@ -39,6 +43,7 @@ function finished(home: string, away: string, sets: [number, number][], round = 
       sets: sets.map(([h, a]) => ({ home: h, away: a })),
       winner_team_id: hs > as ? home : away,
       walkover: false,
+      walkover_reason: null,
       reported_by_team_id: home,
       reported_at: '',
       confirmed_at: '',
@@ -162,8 +167,8 @@ describe('standings.computeStandings', () => {
   });
 
   it('marca equipos dados de baja', () => {
-    const rows = computeStandings(teams, [], scoring, new Set(['t2']));
-    expect(rows.find((r) => r.team_id === 't2')!.withdrawn).toBeTrue();
+    const rows = computeStandings(teams, [], scoring, new Map([['t2', 'withdrawn' as const]]));
+    expect(rows.find((r) => r.team_id === 't2')!.exit).toBe('withdrawn');
   });
 });
 
@@ -192,15 +197,15 @@ describe('availability', () => {
     const bad = defaultAvailability();
     bad[0].afternoon = { start: '22:00', end: '20:00' };
     expect(validateAvailability(bad)).toContain('fin');
-    expect(validateAvailability(defaultAvailability().map((d) => ({ ...d, enabled: false })))).toContain('al menos una');
+    expect(validateAvailability(defaultAvailability().map((d) => ({ ...d, enabled: false })))).toContain('al menos 3 días');
   });
 });
 
 describe('eligibility', () => {
   const comp = {
-    id: 'c1', sport: 'padel', gender: 'mixed', level: 2, zone: 'valencia', status: 'enrolling', max_teams: 2,
+    id: 'c1', sport: 'padel', gender: 'mixed', level: 3.5, level_tolerance: 0.5, zone: 'valencia', status: 'enrolling', max_teams: 2,
   } as unknown as Competition;
-  const team = { id: 't1', sport: 'padel', gender: 'mixed', level: 2, zone: 'valencia', active: true } as unknown as Team;
+  const team = { id: 't1', sport: 'padel', gender: 'mixed', level: 3.5, zone: 'valencia', active: true } as unknown as Team;
   const entry = (team_id: string, status: CompetitionEntry['status'] = 'accepted') =>
     ({ id: team_id, competition_id: 'c1', team_id, status } as CompetitionEntry);
 
@@ -209,14 +214,14 @@ describe('eligibility', () => {
   it('permite un equipo válido', () => expect(checkEligibility(base).ok).toBeTrue());
 
   it('detecta nivel, género, zona y deporte incorrectos a la vez', () => {
-    const r = checkEligibility({ ...base, team: { ...team, level: 3, gender: 'male', zone: 'paterna', sport: 'tennis' } as Team });
-    expect(r.reasons.length).toBeGreaterThanOrEqual(4);
+    const r = checkEligibility({ ...base, team: { ...team, level: 2, gender: 'male', zone: 'paterna', sport: 'tennis' } as Team });
+    expect(r.reasons.length).toBeGreaterThanOrEqual(3); // deporte, categoría y zona
   });
 
   it('exige jugadores mínimos (pádel 2, tenis 1)', () => {
     expect(checkEligibility({ ...base, activeMemberIds: ['p1'] }).ok).toBeFalse();
-    const tennis = { ...comp, sport: 'tennis' } as Competition;
-    expect(checkEligibility({ ...base, competition: tennis, team: { ...team, sport: 'tennis' } as Team, activeMemberIds: ['p1'] }).ok).toBeTrue();
+    const tennis = { ...comp, sport: 'tennis', level: 2, level_tolerance: 0 } as Competition;
+    expect(checkEligibility({ ...base, competition: tennis, team: { ...team, sport: 'tennis', level: 2 } as Team, activeMemberIds: ['p1'] }).ok).toBeTrue();
   });
 
   it('respeta el máximo de equipos', () => {
@@ -263,7 +268,7 @@ describe('game-flow', () => {
     const g = {
       ...booked('2027-01-12T20:00'),
       status: 'result_reported' as const,
-      result: { sets: [], winner_team_id: 'h', walkover: false, reported_by_team_id: 'h', reported_at: '2027-01-13T00:00:00Z', confirmed_at: null, confirmed_by: null, dispute_reason: null },
+      result: { sets: [], winner_team_id: 'h', walkover: false, walkover_reason: null, reported_by_team_id: 'h', reported_at: '2027-01-13T00:00:00Z', confirmed_at: null, confirmed_by: null, dispute_reason: null },
     };
     expect(availableActions(g, { myTeamId: 'a', isOrganizer: false }, now)).toContain('confirm_result');
     expect(availableActions(g, { myTeamId: 'h', isOrganizer: false }, now)).not.toContain('confirm_result');

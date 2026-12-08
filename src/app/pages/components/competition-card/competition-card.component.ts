@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { COMPETITION_STATUS_LABEL, COMPETITION_TYPE_LABEL, SPORT_LABEL } from '../../../core/domain/constants';
+import { COMPETITION_STATUS_LABEL, COMPETITION_TYPE_LABEL, levelLabel, SPORT_LABEL } from '../../../core/domain/constants';
 import { fmtDate } from '../../../core/logic/format';
 import { CompetitionSummary } from '../../../models/app.interface';
 
@@ -21,6 +21,7 @@ export class CompetitionCardComponent {
   readonly type = COMPETITION_TYPE_LABEL;
   readonly sport = SPORT_LABEL;
   readonly date = fmtDate;
+  readonly levelLabel = levelLabel;
 
   get image(): string {
     return this.competition.banner_url || (this.competition.sport === 'tennis' ? 'assets/images/sample-league-tennis.jpeg' : 'assets/images/sample-league-padel.jpeg');

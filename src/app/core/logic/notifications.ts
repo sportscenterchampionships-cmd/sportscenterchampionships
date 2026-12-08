@@ -13,6 +13,8 @@ export interface NotifParams {
   count?: number;
   min?: number;
   isLocal?: boolean;
+  organizerBooks?: boolean;
+  roundName?: string;
 }
 
 export interface NotificationMeta {
@@ -119,7 +121,11 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationMeta> = {
     title: (p) => `Próximo partido · jornada ${p.round}`,
     body: (p) =>
       `${p.team} vs ${p.rival}, semana del ${p.date}. ` +
-      (p.isLocal ? 'Eres local: reserva pista en el horario común y regístralo en la app.' : 'El equipo local reservará la pista.'),
+      (p.organizerBooks
+        ? 'El organizador reservará la pista y os avisará.'
+        : p.isLocal
+          ? 'Eres local: reserva pista en el horario común y regístralo en la app.'
+          : 'El equipo local reservará la pista.'),
   },
   booking_reminder: {
     tone: 'warning', push: true, audience: 'Jugadores del equipo local',
@@ -205,6 +211,61 @@ export const NOTIFICATION_META: Record<NotificationType, NotificationMeta> = {
     tone: 'info', push: false, audience: 'Equipos rivales de un equipo dado de baja',
     title: () => 'Descansas esta jornada',
     body: (p) => `${p.rival} se ha dado de baja: en la jornada ${p.round} no juegas.`,
+  },
+  booking_assigned: {
+    tone: 'success', push: true, audience: 'Jugadores activos de los dos equipos',
+    title: () => 'Pista asignada',
+    body: (p) => `El organizador ha reservado ${p.place} el ${p.date} para ${p.team} vs ${p.rival}.`,
+  },
+  organizer_booking_needed: {
+    tone: 'warning', push: true, audience: 'Organizador',
+    title: () => 'Partido sin pista',
+    body: (p) => `${p.team} vs ${p.rival} (jornada ${p.round}, ${p.competition}) necesita reserva.`,
+  },
+  game_postponed: {
+    tone: 'warning', push: true, audience: 'Equipo rival y organizador (los dos equipos si lo aplaza el organizador)',
+    title: () => 'Partido aplazado',
+    body: (p) => `${p.team} vs ${p.rival} pasa a la semana del ${p.date}.${withReason(p.reason)}`,
+  },
+  postponement_forfeit: {
+    tone: 'error', push: true, audience: 'Jugadores de los dos equipos y organizador',
+    title: () => 'Derrota por aplazamiento',
+    body: (p) => `${p.team} pierde contra ${p.rival}: aplazó el partido y no se jugó dentro del plazo de un mes.`,
+  },
+  team_expelled: {
+    tone: 'error', push: true, audience: 'Jugadores del equipo expulsado y organizador',
+    title: () => 'Equipo expulsado',
+    body: (p) => `${p.team} queda fuera de ${p.competition}: ${p.reason ?? 'demasiadas incomparecencias'}.`,
+  },
+  tournament_advanced: {
+    tone: 'success', push: true, audience: 'Jugadores del equipo que pasa de ronda',
+    title: () => '¡Pasáis de ronda!',
+    body: (p) => `${p.team} avanza en ${p.competition}: ${p.roundName}.`,
+  },
+  tournament_eliminated: {
+    tone: 'info', push: true, audience: 'Jugadores del equipo eliminado',
+    title: () => 'Eliminados',
+    body: (p) => `${p.team} queda eliminado de ${p.competition}.`,
+  },
+  competition_reopened: {
+    tone: 'info', push: true, audience: 'Jugadores de todos los equipos inscritos',
+    title: () => 'Competición reabierta',
+    body: (p) => `${p.competition} se ha reabierto.`,
+  },
+  division_promoted: {
+    tone: 'success', push: true, audience: 'Jugadores del equipo que asciende',
+    title: () => '¡Ascenso!',
+    body: (p) => `${p.team} asciende y jugará en ${p.competition}.`,
+  },
+  division_relegated: {
+    tone: 'warning', push: true, audience: 'Jugadores del equipo que desciende',
+    title: () => 'Descenso',
+    body: (p) => `${p.team} desciende y jugará en ${p.competition}.`,
+  },
+  division_stays: {
+    tone: 'info', push: false, audience: 'Jugadores del equipo que continúa',
+    title: () => 'Nueva temporada',
+    body: (p) => `${p.team} continúa en ${p.competition}.`,
   },
 };
 

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal }
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
+import { InstallGuideComponent } from '../components/install-guide/install-guide.component';
 import { SportsSelectorComponent } from '../components/sports-selector/sports-selector.component';
 import { ZONES } from '../../core/domain/constants';
 import { SportLevel, ZoneKey } from '../../models/app.interface';
@@ -25,7 +26,7 @@ interface ProfileForm {
 @Component({
   selector: 'app-user-profile',
   standalone: true,
-  imports: [FormsModule, SportsSelectorComponent, BackButtonComponent],
+  imports: [FormsModule, SportsSelectorComponent, BackButtonComponent, InstallGuideComponent],
   changeDetection: ChangeDetectionStrategy.Default,
   templateUrl: './user-profile.component.html',
   styleUrls: ['./user-profile.component.css'],

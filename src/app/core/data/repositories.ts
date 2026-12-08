@@ -74,6 +74,8 @@ export abstract class CompetitionsRepository {
   abstract findByCode(code: string): Promise<Competition | null>;
   abstract listByOrganizer(userId: string): Promise<Competition[]>;
   abstract listByStatus(status: CompetitionStatus): Promise<Competition[]>;
+  /** Ligas que son la división inferior de la indicada. */
+  abstract listByUpper(upperId: string): Promise<Competition[]>;
   abstract create(c: Omit<Competition, 'id' | 'created_at' | 'updated_at'>): Promise<Competition>;
   abstract update(id: string, patch: Partial<Competition>): Promise<Competition>;
 

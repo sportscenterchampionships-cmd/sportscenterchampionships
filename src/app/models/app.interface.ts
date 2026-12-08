@@ -8,7 +8,8 @@
 
 export type SportKey = 'padel' | 'tennis';
 export type Gender = 'male' | 'female' | 'mixed';
-export type Level = 1 | 2 | 3 | 4;
+/** Pádel: de 2 a 5 en pasos de 0,25. Tenis: 1 Principiante · 2 Intermedio · 3 Avanzado · 4 Competición. */
+export type Level = number;
 export type ZoneKey = 'valencia' | 'paterna';
 
 export type CompetitionType = 'league' | 'tournament';
@@ -17,7 +18,9 @@ export type CompetitionStatus = 'enrolling' | 'running' | 'finished' | 'cancelle
 
 export type MemberRole = 'captain' | 'player';
 export type MemberStatus = 'pending' | 'active' | 'rejected' | 'left';
-export type EntryStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn';
+export type EntryStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'expelled';
+export type BookingMode = 'teams' | 'organizer';
+export type ExitReason = 'withdrawn' | 'expelled';
 
 export type GameStatus =
   | 'scheduled' //        programado: el local debe reservar pista
@@ -56,6 +59,9 @@ export interface Profile {
   gender: string | null;
   sports: SportLevel[];
   push_enabled: boolean;
+  /** Compañero ficticio: sin cuenta ni acceso a la app, lo gestiona el capitán de su equipo. */
+  is_guest: boolean;
+  managed_by: string | null;
   created_at: string;
 }
 
@@ -129,6 +135,7 @@ export interface TeamMember {
 }
 
 export interface TeamMemberView extends TeamMember {
+  is_guest: boolean;
   name: string;
   avatar_url: string | null;
   phone: string | null;
@@ -168,9 +175,13 @@ export interface Competition {
   access: CompetitionAccess;
   access_code: string | null; // 6 cifras, solo en privadas
   requires_approval: boolean; // el organizador aprueba cada inscripción
+  /** Diferencia máxima de nivel entre el equipo y la competición para poder apuntarse (0 = exacto). */
+  level_tolerance: number;
+  /** Quién reserva las pistas: los equipos (el local) o el organizador. */
+  booking_mode: BookingMode;
   min_teams: number;
   max_teams: number;
-  double_round: boolean; // ida y vuelta
+  double_round: boolean; // ida y vuelta (solo ligas)
   start_date: string;
   end_date: string | null;
   center_id: string | null; // sede de referencia (opcional)
@@ -180,15 +191,43 @@ export interface Competition {
   organizer_phone: string;
   description: string;
   rules: string;
+  /** Divisiones: esta liga es la división INFERIOR de `upper_competition_id`. */
+  upper_competition_id: string | null;
+  /** Equipos de esta liga que ascienden a la superior al acabar la temporada. */
+  promote_count: number;
+  /** Equipos de la superior que descienden a esta liga. */
+  relegate_count: number;
+  season: number;
+  /** Rangos de fechas en los que no se juega (semanas completas se saltan en el calendario). */
+  blackout_ranges: BlackoutRange[];
   allow_draws: boolean;
   points_win: number;
   points_draw: number;
   points_loss: number;
   banner_url: string | null;
   status: CompetitionStatus;
-  flags: { min_teams_notified_on?: string };
+  flags: CompetitionFlags;
   created_at: string;
   updated_at: string;
+}
+
+export interface BlackoutRange {
+  from: string; // 'YYYY-MM-DD' (incluido)
+  to: string; // 'YYYY-MM-DD' (incluido)
+  label: string;
+}
+
+export interface BracketInfo {
+  size: number; // potencia de 2 ≥ nº de equipos
+  byes: { slot: number; team_id: string }[]; // equipos que pasan directos a la 2.ª ronda
+}
+
+export interface CompetitionFlags {
+  min_teams_notified_on?: string;
+  bracket?: BracketInfo;
+  champion_team_id?: string;
+  cancelled_from?: 'enrolling' | 'running';
+  next_season_started?: boolean;
 }
 
 export type CompetitionInput = Omit<
@@ -215,6 +254,14 @@ export interface CompetitionEntry {
   updated_at: string;
 }
 
+export interface CompetitionRef {
+  id: string;
+  name: string;
+  level: Level;
+  status: CompetitionStatus;
+  season: number;
+}
+
 export interface CompetitionSummary extends Competition {
   my_team_names: string[];
   is_organizer: boolean;
@@ -236,13 +283,26 @@ export interface Booking {
   proposed_by_team_id: string;
   proposed_at: string;
   accepted_at: string | null;
-  accepted_by: 'rival' | 'auto' | null;
+  accepted_by: 'rival' | 'auto' | 'organizer' | null;
+}
+
+export type WalkoverReason = 'no_show' | 'postponement';
+
+export interface Postponement {
+  requested_at: string;
+  by: 'team' | 'organizer';
+  team_id: string | null;
+  reason_type: 'injury' | 'schedule' | 'other';
+  reason: string;
+  from_week: string;
+  to_week: string;
 }
 
 export interface GameResult {
   sets: SetScore[];
   winner_team_id: string | null; // null = empate
   walkover: boolean;
+  walkover_reason: WalkoverReason | null;
   reported_by_team_id: string | null; // null cuando lo fija el organizador
   reported_at: string;
   confirmed_at: string | null;
@@ -263,14 +323,20 @@ export interface GameFlags {
   result_reminder_at?: string;
   overdue_at?: string;
   last_booking_rejection?: string;
+  /** Eliminatorias: equipo que pasa de ronda cuando el rival se retira. */
+  advances_team_id?: string;
 }
 
 export interface Game {
   id: string;
   competition_id: string;
-  round: number; // jornada
+  round: number; // jornada (liga) o ronda (torneo)
+  slot: number; // posición dentro de la ronda (torneos); 0 en ligas
   leg: 1 | 2; // 1 = ida, 2 = vuelta
-  week_start: string; // lunes de la jornada
+  week_start: string; // lunes de la jornada (cambia si se aplaza)
+  original_week_start: string; // semana original, para el límite de aplazamiento
+  postponements: Postponement[];
+  postponed_by_team_id: string | null; // equipo que aplazó por última vez (pierde si se pasa del plazo)
   home_team_id: string;
   away_team_id: string;
   status: GameStatus;
@@ -293,6 +359,8 @@ export type GameAction =
   | 'dispute_result'
   | 'report_no_show'
   | 'organizer_set_result'
+  | 'organizer_book'
+  | 'postpone'
   | 'confirm_no_show'
   | 'reject_no_show';
 
@@ -315,6 +383,10 @@ export interface GameDetail extends GameView {
   away_team: Team;
   rival_phone: string | null;
   is_organizer: boolean;
+  booking_mode: BookingMode;
+  /** Semanas (lunes) a las que se puede aplazar el partido. */
+  postpone_options: string[];
+  postpone_deadline: string;
   overlap: { day: DayKey; label: string; start: string; end: string; minutes: number }[];
 }
 
@@ -334,7 +406,7 @@ export interface StandingRow {
   sets_against: number;
   games_for: number;
   games_against: number;
-  withdrawn: boolean;
+  exit: ExitReason | null;
   form: ('W' | 'D' | 'L')[];
 }
 
@@ -346,6 +418,8 @@ export interface CompetitionDetail {
   my_captain_teams: Team[]; // equipos que el usuario capitanea
   entries: (CompetitionEntry & { team: TeamRef; team_gender: Gender; members: number })[];
   center: SportCenter | null;
+  upper: CompetitionRef | null;
+  lower: CompetitionRef | null;
 }
 
 /* ----------------------------- Notificaciones ------------------------ */
@@ -386,7 +460,18 @@ export type NotificationType =
   | 'no_show_confirmed'
   | 'no_show_rejected'
   | 'game_overdue'
-  | 'game_rest';
+  | 'game_rest'
+  | 'booking_assigned'
+  | 'organizer_booking_needed'
+  | 'game_postponed'
+  | 'postponement_forfeit'
+  | 'team_expelled'
+  | 'tournament_advanced'
+  | 'tournament_eliminated'
+  | 'competition_reopened'
+  | 'division_promoted'
+  | 'division_relegated'
+  | 'division_stays';
 
 export interface AppNotification {
   id: string;

@@ -1,4 +1,4 @@
-import { Game, GameResult, StandingRow, TeamRef } from '../../models/app.interface';
+import { ExitReason, Game, GameResult, StandingRow, TeamRef } from '../../models/app.interface';
 import { gamesInSet } from './result';
 
 export interface Scoring {
@@ -40,7 +40,7 @@ export function computeStandings(
   teams: TeamRef[],
   games: Game[],
   scoring: Scoring,
-  withdrawn: ReadonlySet<string> = new Set<string>(),
+  exits: ReadonlyMap<string, ExitReason> = new Map<string, ExitReason>(),
 ): StandingRow[] {
   const acc = new Map<string, Acc>();
   for (const t of teams) {
@@ -152,7 +152,7 @@ export function computeStandings(
     sets_against: r.sets_against,
     games_for: r.games_for,
     games_against: r.games_against,
-    withdrawn: withdrawn.has(r.team.id),
+    exit: exits.get(r.team.id) ?? null,
     form: r.form.slice(-5),
   }));
 }

@@ -31,13 +31,13 @@
           <select
             [id]="'level-' + sport.key"
             class="form-select form-select-sm"
-            [ngModel]="sport.level ?? ''"
+            [ngModel]="sport.level"
             (ngModelChange)="onLevelChange(sport, $event)"
             [name]="'level-' + sport.key"
           >
-            <option value="">Selecciona nivel</option>
-            @for (l of levels; track l.value) {
-              <option [value]="l.value">{{ l.label }}</option>
+            <option [ngValue]="null">Selecciona nivel</option>
+            @for (l of levelsFor(sport); track l.value) {
+              <option [ngValue]="l.value">{{ l.label }}</option>
             }
           </select>
         </div>

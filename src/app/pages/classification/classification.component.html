@@ -41,14 +41,14 @@
         </thead>
         <tbody>
           @for (r of rows(); track r.team_id) {
-            <tr [class.withdrawn]="r.withdrawn">
+            <tr [class.withdrawn]="!!r.exit">
               <td class="pos">{{ r.position }}</td>
               <td class="team">
                 <img class="avatar-sm" [src]="r.image || 'assets/images/team-default.png'" alt="" />
                 <span>
                   {{ r.team }}
-                  @if (r.withdrawn) {
-                    <small class="d-block text-muted">De baja</small>
+                  @if (r.exit) {
+                    <small class="d-block text-muted">{{ r.exit === 'expelled' ? 'Expulsado' : 'De baja' }}</small>
                   } @else if (r.form.length) {
                     <span class="form-dots d-block">
                       @for (f of r.form; track $index) {

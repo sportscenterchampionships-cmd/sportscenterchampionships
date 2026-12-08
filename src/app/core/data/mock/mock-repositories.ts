@@ -216,7 +216,7 @@ export class MockTeamsRepository extends TeamsRepository {
           t.active &&
           (!name || norm(t.name).includes(name)) &&
           (!f.sport || t.sport === f.sport) &&
-          (!f.level || t.level === Number(f.level)) &&
+          (!f.level || Math.abs(t.level - Number(f.level)) < 1e-9) &&
           (!f.gender || t.gender === f.gender),
       ),
     );
@@ -292,7 +292,7 @@ export class MockCompetitionsRepository extends CompetitionsRepository {
             (!name || norm(c.name).includes(name)) &&
             (!f.sport || c.sport === f.sport) &&
             (!f.type || c.type === f.type) &&
-            (!f.level || c.level === Number(f.level)) &&
+            (!f.level || Math.abs(c.level - Number(f.level)) < 1e-9) &&
             (!f.gender || c.gender === f.gender) &&
             (!f.zone || c.zone === f.zone),
         )
@@ -311,6 +311,10 @@ export class MockCompetitionsRepository extends CompetitionsRepository {
 
   async listByStatus(status: CompetitionStatus): Promise<Competition[]> {
     return clone(this.db.d.competitions.filter((c) => c.status === status));
+  }
+
+  async listByUpper(upperId: string): Promise<Competition[]> {
+    return clone(this.db.d.competitions.filter((c) => c.upper_competition_id === upperId));
   }
 
   async create(c: Omit<Competition, 'id' | 'created_at' | 'updated_at'>): Promise<Competition> {

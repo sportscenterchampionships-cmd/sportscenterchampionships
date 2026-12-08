@@ -38,6 +38,7 @@ export class GameComponent implements OnInit {
   private clock = inject(Clock);
 
   readonly id = this.route.snapshot.paramMap.get('id')!;
+  readonly postponeDays = RULES.POSTPONE_MAX_DAYS;
   readonly statusLabel = STATUS_LABEL;
   readonly badge = statusBadgeClass;
   readonly date = fmtDate;
@@ -55,6 +56,7 @@ export class GameComponent implements OnInit {
   booking = { centerId: '' as string, centerName: '', court: '', date: '', time: '20:00' };
   sets: SetRow[] = emptySets();
   rejectReason = '';
+  postponeForm: { to_week: string; reason_type: 'injury' | 'schedule' | 'other'; reason: string } = { to_week: '', reason_type: 'schedule', reason: '' };
   disputeReason = '';
   orgSets: SetRow[] = emptySets();
   orgWalkover: '' | 'home' | 'away' = '';
@@ -144,6 +146,7 @@ export class GameComponent implements OnInit {
         this.booking.date = this.suggestions()[0]?.date ?? this.minDate;
         this.booking.time = this.suggestions()[0]?.time ?? '20:00';
       }
+      if (!this.postponeForm.to_week || !d.postpone_options.includes(this.postponeForm.to_week)) this.postponeForm.to_week = d.postpone_options[0] ?? '';
       // plazo por defecto: el club del equipo local
       if (!this.booking.centerId && !this.booking.centerName && d.home_team.center_id) this.booking.centerId = d.home_team.center_id;
       this.error.set(null);
@@ -185,6 +188,32 @@ export class GameComponent implements OnInit {
         }),
       'Reserva enviada al equipo rival. Se dará por aceptada si no responde a tiempo.',
     );
+  }
+
+  /** Reserva hecha por el organizador (modo "el organizador reserva"). */
+  organizerBook(): Promise<void> {
+    const center = this.centers().find((c) => c.id === this.booking.centerId);
+    return this.run(
+      () =>
+        this.games.organizerBook(this.id, {
+          center_id: center?.id ?? null,
+          center_name: center?.name ?? this.booking.centerName,
+          court: this.booking.court,
+          date: this.booking.date,
+          time: this.booking.time,
+        }),
+      'Pista reservada: se ha avisado a los dos equipos.',
+    );
+  }
+
+  /** Envía la reserva según quién reserve en esta competición. */
+  submitBooking(): Promise<void> {
+    return this.has('organizer_book') ? this.organizerBook() : this.proposeBooking();
+  }
+
+  postponeGame(): Promise<void> {
+    if (!confirm('¿Aplazar el partido? Si no se juega antes del plazo máximo, perderá el equipo que lo aplazó.')) return Promise.resolve();
+    return this.run(() => this.games.postpone(this.id, this.postponeForm), 'Partido aplazado. Se ha avisado al rival y al organizador.');
   }
 
   accept(): Promise<void> {

@@ -12,9 +12,9 @@ import {
 } from '../../models/app.interface';
 import { CentersRepository, CompetitionsRepository, ProfilesRepository, TeamsRepository } from '../../core/data/repositories';
 import { Clock } from '../../core/data/clock';
-import { ACTIVE_SPORTS } from '../../core/domain/constants';
+import { ACTIVE_SPORTS, isValidLevel } from '../../core/domain/constants';
 import { validateAvailability } from '../../core/logic/availability';
-import { newCode } from '../../core/logic/dates';
+import { newCode, newId } from '../../core/logic/dates';
 import { AuthService } from '../auth/auth.service';
 import { AppError } from '../core/errors';
 import { CompetitionService } from '../competition/competition.service';
@@ -67,7 +67,7 @@ export class TeamService {
     return members
       .map((m) => {
         const p = profiles.find((x) => x.id === m.player_id);
-        return { ...m, name: p?.name ?? 'Jugador', avatar_url: p?.avatar_url ?? null, phone: p?.phone ?? null };
+        return { ...m, is_guest: p?.is_guest ?? false, name: p?.name ?? 'Jugador', avatar_url: p?.avatar_url ?? null, phone: p?.phone ?? null };
       })
       .sort((a, b) => (a.role === 'captain' ? -1 : b.role === 'captain' ? 1 : a.name.localeCompare(b.name, 'es')));
   }
@@ -154,7 +154,7 @@ export class TeamService {
     if (i.name.trim().length < 2) return { error: 'El nombre del equipo es obligatorio (mínimo 2 letras).', center: null };
     if (!ACTIVE_SPORTS.some((s) => s.key === i.sport)) return { error: 'Elige pádel o tenis.', center: null };
     if (!i.gender) return { error: 'Elige la categoría del equipo (mixto, masculino o femenino).', center: null };
-    if (!i.level) return { error: 'Elige el nivel del equipo.', center: null };
+    if (!isValidLevel(i.sport, i.level)) return { error: 'Elige un nivel válido para el deporte del equipo.', center: null };
     if (!i.center_id) return { error: 'Elige el centro de juego donde jugará como local.', center: null };
     const center = await this.centers.get(i.center_id);
     if (!center) return { error: 'El centro seleccionado no existe.', center: null };
@@ -271,6 +271,7 @@ export class TeamService {
     const members = await this.teams.listMembers(teamId);
     const target = members.find((m) => m.player_id === newCaptainId && m.status === 'active');
     if (!target) throw new AppError('El nuevo capitán debe ser un jugador activo del equipo.');
+    if ((await this.profiles.get(newCaptainId))?.is_guest) throw new AppError('El capitán debe ser un jugador con cuenta en la app.');
     const old = members.find((m) => m.player_id === uid)!;
 
     await this.teams.upsertMember({ ...old, role: 'player' });
@@ -280,28 +281,86 @@ export class TeamService {
     await this.notifs.notify(await this.activeIds(teamId), 'team_captain_changed', { player: p?.name ?? 'Un jugador', team: team.name }, this.link(teamId), [uid]);
   }
 
-  /** Salir del equipo. El capitán debe ceder antes la capitanía (salvo que sea el único jugador). */
+  /**
+   * Salir del equipo. El capitán debe ceder antes la capitanía a un jugador CON CUENTA; si no queda ninguno
+   * (solo compañeros sin cuenta), el equipo se disuelve.
+   */
   async leave(teamId: string): Promise<void> {
     const uid = this.auth.requireUserId();
     const team = await this.mustGet(teamId);
     const members = await this.teams.listMembers(teamId);
     const me = members.find((m) => m.player_id === uid && m.status === 'active');
     if (!me) throw new AppError('No formas parte de este equipo.');
-    const others = members.filter((m) => m.status === 'active' && m.player_id !== uid);
 
-    if (me.role === 'captain' && others.length) {
-      throw new AppError('Antes de salir, cede la capitanía a otro jugador del equipo.');
+    const others = members.filter((m) => m.status === 'active' && m.player_id !== uid);
+    const guestIds = new Set((await this.profiles.getMany(others.map((m) => m.player_id))).filter((p) => p.is_guest).map((p) => p.id));
+    const registered = others.filter((m) => !guestIds.has(m.player_id));
+
+    if (me.role === 'captain' && registered.length) {
+      throw new AppError('Antes de salir, cede la capitanía a otro jugador con cuenta del equipo.');
     }
 
     await this.teams.upsertMember({ ...me, status: 'left' });
 
-    if (!others.length) {
-      // el último jugador disuelve el equipo y lo da de baja de sus competiciones
+    if (!registered.length) {
+      // el último jugador con cuenta disuelve el equipo (los compañeros sin cuenta salen con él)
+      for (const g of others) await this.teams.upsertMember({ ...g, status: 'left' });
       await this.competitionService.leaveAll(teamId);
       await this.teams.update(teamId, { active: false });
       return;
     }
     const profile = this.auth.profile();
     await this.notifs.notify([team.captain_id], 'team_member_left', { player: profile?.name ?? 'Un jugador', team: team.name }, this.link(teamId), [uid]);
+  }
+
+  /* ============================================== compañeros sin cuenta */
+
+  /**
+   * El capitán añade a un compañero que no quiere tener cuenta: queda como jugador activo del equipo
+   * (cuenta para el mínimo de jugadores), pero no entra en la app ni recibe avisos.
+   */
+  async addGuest(teamId: string, input: { name: string; phone?: string }): Promise<void> {
+    const team = await this.mustGet(teamId);
+    const uid = this.assertCaptain(team);
+    const name = input.name.trim();
+    if (name.length < 2) throw new AppError('Escribe el nombre del compañero (mínimo 2 letras).');
+    const phone = (input.phone ?? '').trim();
+    if (phone && !/^[+\d][\d\s-]{7,}$/.test(phone)) throw new AppError('El teléfono no parece válido.');
+
+    const existing = await this.views(teamId, 'active');
+    if (existing.some((m) => m.name.trim().toLowerCase() === name.toLowerCase())) {
+      throw new AppError('Ya hay un jugador con ese nombre en el equipo.');
+    }
+
+    const id = newId();
+    await this.profiles.save({
+      id,
+      name,
+      email: '',
+      phone: phone || null,
+      language: 'es',
+      avatar_url: null,
+      zone: team.zone,
+      city: null,
+      position: null,
+      birthdate: null,
+      gender: null,
+      sports: [],
+      push_enabled: false,
+      is_guest: true,
+      managed_by: uid,
+      created_at: this.clock.iso(),
+    });
+    await this.teams.upsertMember({ team_id: teamId, player_id: id, role: 'player', status: 'active', created_at: this.clock.iso() });
+  }
+
+  /** El capitán quita a un compañero sin cuenta del equipo. */
+  async removeGuest(teamId: string, playerId: string): Promise<void> {
+    const team = await this.mustGet(teamId);
+    this.assertCaptain(team);
+    const profile = await this.profiles.get(playerId);
+    const member = (await this.teams.listMembers(teamId)).find((m) => m.player_id === playerId && m.status === 'active');
+    if (!member || !profile?.is_guest) throw new AppError('Solo puedes quitar compañeros sin cuenta.');
+    await this.teams.upsertMember({ ...member, status: 'left' });
   }
 }

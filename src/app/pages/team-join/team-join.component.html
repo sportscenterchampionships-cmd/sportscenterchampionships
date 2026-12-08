@@ -33,7 +33,7 @@
               <input class="form-control" type="search" placeholder="Nombre del equipo" [(ngModel)]="filters.name" name="name" />
             </div>
             <div class="col-6">
-              <select class="form-select" [(ngModel)]="filters.sport" name="sport" aria-label="Deporte">
+              <select class="form-select" [(ngModel)]="filters.sport" (ngModelChange)="onSportChange()" name="sport" aria-label="Deporte">
                 <option value="">Todos los deportes</option>
                 @for (s of sports; track s.key) {
                   <option [value]="s.key">{{ s.name }}</option>
@@ -49,10 +49,10 @@
               </select>
             </div>
             <div class="col-6">
-              <select class="form-select" [(ngModel)]="filters.level" name="level" aria-label="Nivel">
-                <option value="">Todos los niveles</option>
+              <select class="form-select" [(ngModel)]="filters.level" name="level" aria-label="Nivel" [disabled]="!filters.sport">
+                <option value="">{{ filters.sport ? 'Todos los niveles' : 'Elige deporte para filtrar nivel' }}</option>
                 @for (l of levels; track l.value) {
-                  <option [value]="l.value">{{ l.label }}</option>
+                  <option [ngValue]="l.value">{{ l.label }}</option>
                 }
               </select>
             </div>
@@ -74,7 +74,7 @@
                 <div class="grow">
                   <strong>{{ t.name }}</strong>
                   <small>
-                    {{ sportLabel[t.sport] }} · {{ genderLabel[t.gender] }} · {{ levelLabel[t.level] }} · {{ t.members_count }} jugador{{ t.members_count === 1 ? '' : 'es' }}
+                    {{ sportLabel[t.sport] }} · {{ genderLabel[t.gender] }} · nivel {{ levelLabel(t.sport, t.level) }} · {{ t.members_count }} jugador{{ t.members_count === 1 ? '' : 'es' }}
                     @if (t.center_name) {
                       · {{ t.center_name }}
                     }

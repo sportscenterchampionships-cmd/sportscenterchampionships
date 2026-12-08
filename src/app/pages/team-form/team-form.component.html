@@ -70,31 +70,29 @@
               </div>
             </section>
 
-            <!-- NIVEL -->
-            <section class="form-section">
-              <h3 class="section-title">Nivel del equipo</h3>
-
-              <div class="level-selector" role="group" aria-label="Nivel del equipo">
-                @for (lvl of levels; track lvl.value) {
-                  <button type="button" class="level-pill" [class.active]="team.level === lvl.value" (click)="selectLevel(lvl.value)">
-                    {{ lvl.label }}
-                  </button>
-                }
-              </div>
-            </section>
-
             <!-- DEPORTE / CENTRO -->
             <section class="form-section">
               <h3 class="section-title">Deporte y centro</h3>
 
               <div class="mb-3">
                 <label class="form-label" for="teamSport">Deporte *</label>
-                <select id="teamSport" class="form-select" [(ngModel)]="team.sport" name="teamSport">
+                <select id="teamSport" class="form-select" [(ngModel)]="team.sport" (ngModelChange)="onSportChange()" name="teamSport">
                   <option value="">Selecciona un deporte</option>
                   @for (sp of sports; track sp.key) {
                     <option [value]="sp.key">{{ sp.name }}</option>
                   }
                 </select>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label" for="teamLevel">Nivel del equipo *</label>
+                <select id="teamLevel" class="form-select" [(ngModel)]="team.level" name="teamLevel" [disabled]="!team.sport">
+                  <option [ngValue]="null">{{ team.sport ? 'Selecciona nivel' : 'Elige primero el deporte' }}</option>
+                  @for (l of levels; track l.value) {
+                    <option [ngValue]="l.value">{{ l.label }}</option>
+                  }
+                </select>
+                <small class="text-muted">{{ team.sport === 'padel' ? 'Pádel: de 2,00 a 5,00 en pasos de 0,25.' : team.sport === 'tennis' ? 'Tenis: principiante, intermedio, avanzado o competición.' : '' }}</small>
               </div>
 
               @if (ready()) {
@@ -117,6 +115,9 @@
 
             <!-- DISPONIBILIDAD -->
             <section class="form-section">
+              <p class="small text-muted mb-2">
+                Para cuadrar horarios con los rivales necesitas <strong>al menos 3 días</strong> y <strong>2 horas</strong> libres cada uno de ellos.
+              </p>
               @if (ready()) {
                 <app-team-availability [days]="team.availability" (availabilityChange)="onAvailabilityChange($event)"></app-team-availability>
               }

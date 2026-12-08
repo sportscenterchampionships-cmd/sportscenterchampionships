@@ -64,7 +64,12 @@
             <h2 class="panel-title">Siguiente paso</h2>
             @switch (d.game.status) {
               @case ('scheduled') {
-                @if (has('propose_booking')) {
+                @if (d.booking_mode === 'organizer') {
+                  <p class="mb-0">
+                    @if (has('organizer_book')) { Reserva la pista y regístrala aquí: los dos equipos recibirán el aviso. }
+                    @else { <strong>El organizador reserva la pista</strong> y os avisará. No tenéis que reservar nada. Si la semana no os viene bien, podéis aplazar el partido. }
+                  </p>
+                } @else if (has('propose_booking')) {
                   <p class="mb-0">Eres el equipo <strong>local</strong>: reserva pista por tu cuenta en el club que prefieras, dentro del horario común, y regístrala aquí para que el rival la acepte.</p>
                 } @else {
                   <p class="mb-0">El equipo local debe reservar la pista y registrarla en la app. Te avisaremos cuando lo haga.</p>
@@ -109,7 +114,11 @@
                 <p class="mb-0">Partido cerrado. El resultado cuenta para la clasificación.</p>
               }
               @case ('walkover') {
-                <p class="mb-0">Derrota por incomparecencia (0-6 0-6) para el equipo que no se presentó.</p>
+                @if (d.game.result?.walkover_reason === 'postponement') {
+                  <p class="mb-0">El partido se aplazó y no se jugó dentro del plazo máximo ({{ date(d.postpone_deadline) }}): pierde el equipo que lo aplazó.</p>
+                } @else {
+                  <p class="mb-0">Derrota por incomparecencia (0-6 0-6) para el equipo que no se presentó. Dos incomparecencias seguidas, o tres en total, expulsan al equipo de la competición.</p>
+                }
               }
               @case ('rest') {
                 <p class="mb-0">Este partido no se juega: el rival se ha dado de baja y esa jornada se descansa.</p>
@@ -118,9 +127,9 @@
           </div>
 
           <!-- PROPONER RESERVA (local) -->
-          @if (has('propose_booking')) {
+          @if (has('propose_booking') || has('organizer_book')) {
             <div class="panel">
-              <h2 class="panel-title">{{ d.game.booking ? 'Cambiar la reserva' : 'Informar de la reserva' }}</h2>
+              <h2 class="panel-title">{{ has('organizer_book') ? (d.game.booking ? 'Cambiar la reserva' : 'Reservar pista') : d.game.booking ? 'Cambiar la reserva' : 'Informar de la reserva' }}</h2>
 
               @if (suggestions().length) {
                 <p class="small text-muted mb-1">Horarios en los que los dos equipos estáis disponibles:</p>
@@ -161,7 +170,7 @@
                   <input id="bTime" type="time" class="form-control" [(ngModel)]="booking.time" name="bTime" />
                 </div>
               </div>
-              <button class="btn btn-primary w-100 mt-3 fw-semibold" type="button" [disabled]="busy()" (click)="proposeBooking()">Enviar reserva al rival</button>
+              <button class="btn btn-primary w-100 mt-3 fw-semibold" type="button" [disabled]="busy()" (click)="submitBooking()">{{ has('organizer_book') ? 'Confirmar reserva y avisar a los equipos' : 'Enviar reserva al rival' }}</button>
             </div>
           }
 
@@ -210,6 +219,54 @@
               <label class="form-label" for="dReason">¿No estás de acuerdo? Explícalo (opcional)</label>
               <textarea id="dReason" rows="2" class="form-control mb-2" [(ngModel)]="disputeReason" name="dReason"></textarea>
               <button class="btn btn-outline-danger w-100" type="button" [disabled]="busy()" (click)="disputeResult()">Discutir resultado</button>
+            </div>
+          }
+
+          <!-- APLAZAR -->
+          @if (has('postpone')) {
+            <div class="panel">
+              <h2 class="panel-title">Aplazar el partido</h2>
+              <p class="small text-muted">
+                Si no hay coincidencia de horarios o hay una lesión, el partido se puede mover a otra semana. Como máximo hasta
+                <strong>{{ date(d.postpone_deadline) }}</strong> ({{ postponeDays }} días después de la fecha original): si no se juega a tiempo, <strong>pierde el equipo que lo aplazó</strong>.
+              </p>
+              <div class="row g-2">
+                <div class="col-12 col-md-6">
+                  <label class="form-label" for="pWeek">Nueva semana</label>
+                  <select id="pWeek" class="form-select" [(ngModel)]="postponeForm.to_week" name="pWeek">
+                    @for (w of d.postpone_options; track w) {
+                      <option [value]="w">Semana del {{ date(w) }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label class="form-label" for="pType">Motivo</label>
+                  <select id="pType" class="form-select" [(ngModel)]="postponeForm.reason_type" name="pType">
+                    <option value="schedule">No coinciden los horarios</option>
+                    <option value="injury">Lesión</option>
+                    <option value="other">Otro motivo</option>
+                  </select>
+                </div>
+                @if (postponeForm.reason_type === 'other') {
+                  <div class="col-12">
+                    <input class="form-control" placeholder="Explica brevemente el motivo" [(ngModel)]="postponeForm.reason" name="pReason" aria-label="Motivo del aplazamiento" />
+                  </div>
+                }
+              </div>
+              <button class="btn btn-outline-primary w-100 mt-3 fw-semibold" type="button" [disabled]="busy() || !postponeForm.to_week" (click)="postponeGame()">Aplazar partido</button>
+            </div>
+          }
+          @if (d.game.postponements.length) {
+            <div class="panel">
+              <h2 class="panel-title">Aplazamientos</h2>
+              @for (p of d.game.postponements; track $index) {
+                <div class="row-item">
+                  <div class="grow">
+                    <strong>De la semana del {{ date(p.from_week) }} a la del {{ date(p.to_week) }}</strong>
+                    <small>{{ p.by === 'organizer' ? 'Aplazado por el organizador' : 'Aplazado por un equipo' }} · {{ p.reason }}</small>
+                  </div>
+                </div>
+              }
             </div>
           }
 

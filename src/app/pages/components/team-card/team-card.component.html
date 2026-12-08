@@ -20,7 +20,7 @@
           <div class="meta-line">
             <span class="team-pill">{{ sport[team.sport] }}</span>
             <span class="team-pill">{{ gender[team.gender] }}</span>
-            <span class="team-pill">{{ level[team.level] }}</span>
+            <span class="team-pill">{{ levelLabel(team.sport, team.level) }}</span>
             @if (team.my_role === 'captain') {
               <span class="team-pill">Capitán</span>
             }

@@ -24,6 +24,8 @@
           </div>
         }
 
+        <app-install-guide [compact]="true"></app-install-guide>
+
         <div class="d-flex gap-2 mb-2">
           <button class="btn btn-sm btn-outline-secondary" type="button" [disabled]="!notifs.unread()" (click)="notifs.markAllRead()">Marcar todas como leídas</button>
           <button class="btn btn-sm btn-outline-danger" type="button" [disabled]="!notifs.items().length" (click)="notifs.clear()">Borrar todas</button>

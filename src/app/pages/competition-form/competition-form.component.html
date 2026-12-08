@@ -16,7 +16,7 @@
         @if (locked()) {
           <div class="alert alert-warning py-2 px-3 small">La competición ya está en marcha: solo puedes cambiar la descripción, las reglas y los datos de contacto.</div>
         } @else if (hasEntries()) {
-          <div class="alert alert-info py-2 px-3 small">Ya hay equipos inscritos: no se puede cambiar el deporte, la categoría, el nivel ni la zona.</div>
+          <div class="alert alert-info py-2 px-3 small">Ya hay equipos inscritos: no se puede cambiar el tipo, el deporte, la categoría, el nivel ni la zona.</div>
         }
 
         @if (ready()) {
@@ -32,14 +32,14 @@
             <div class="row g-2">
               <div class="col-6">
                 <label class="form-label" for="cType">Tipo</label>
-                <select id="cType" class="form-select" [(ngModel)]="model.type" name="type" [disabled]="locked() || hasEntries()">
+                <select id="cType" class="form-select" [(ngModel)]="model.type" (ngModelChange)="onTypeChange()" name="type" [disabled]="formatLocked">
                   <option value="league">Liga (todos contra todos)</option>
-                  <option value="tournament" disabled>Torneo (próximamente)</option>
+                  <option value="tournament">Torneo (eliminatorias)</option>
                 </select>
               </div>
               <div class="col-6">
                 <label class="form-label" for="cSport">Deporte *</label>
-                <select id="cSport" class="form-select" [(ngModel)]="model.sport" name="sport" [disabled]="locked() || hasEntries()">
+                <select id="cSport" class="form-select" [(ngModel)]="model.sport" (ngModelChange)="onSportChange()" name="sport" [disabled]="formatLocked">
                   <option value="">Selecciona</option>
                   @for (s of sports; track s.key) {
                     <option [value]="s.key">{{ s.name }}</option>
@@ -48,7 +48,7 @@
               </div>
               <div class="col-6">
                 <label class="form-label" for="cGender">Categoría *</label>
-                <select id="cGender" class="form-select" [(ngModel)]="model.gender" name="gender" [disabled]="locked() || hasEntries()">
+                <select id="cGender" class="form-select" [(ngModel)]="model.gender" (ngModelChange)="loadUppers()" name="gender" [disabled]="formatLocked">
                   <option value="">Selecciona</option>
                   @for (g of genders; track g.value) {
                     <option [value]="g.value">{{ g.label }}</option>
@@ -56,23 +56,39 @@
                 </select>
               </div>
               <div class="col-6">
-                <label class="form-label" for="cLevel">Nivel *</label>
-                <select id="cLevel" class="form-select" [(ngModel)]="model.level" name="level" [disabled]="locked() || hasEntries()">
-                  <option [ngValue]="null">Selecciona</option>
-                  @for (l of levels; track l.value) {
-                    <option [ngValue]="l.value">{{ l.label }}</option>
-                  }
-                </select>
-              </div>
-              <div class="col-12">
                 <label class="form-label" for="cZone">Zona *</label>
-                <select id="cZone" class="form-select" [(ngModel)]="model.zone" name="zone" [disabled]="locked() || hasEntries()">
+                <select id="cZone" class="form-select" [(ngModel)]="model.zone" (ngModelChange)="loadUppers()" name="zone" [disabled]="formatLocked">
                   <option value="">Selecciona</option>
                   @for (z of zones; track z.key) {
                     <option [value]="z.key">{{ z.label }}</option>
                   }
                 </select>
-                <small class="text-muted">Solo podrán apuntarse equipos cuyo centro de juego esté en esta zona.</small>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="cLevel">Nivel *</label>
+                <select id="cLevel" class="form-select" [(ngModel)]="model.level" (ngModelChange)="loadUppers()" name="level" [disabled]="formatLocked || !model.sport">
+                  <option [ngValue]="null">{{ model.sport ? 'Selecciona' : 'Elige primero el deporte' }}</option>
+                  @for (l of levels; track l.value) {
+                    <option [ngValue]="l.value">{{ l.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="cTol">Margen de nivel</label>
+                <select id="cTol" class="form-select" [(ngModel)]="model.level_tolerance" name="level_tolerance" [disabled]="formatLocked || !model.sport">
+                  @for (t of tolerances; track t.value) {
+                    <option [ngValue]="t.value">{{ t.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-12">
+                <small class="text-muted">{{ levelRange }}</small>
+                <small class="text-muted d-block">
+                  El nivel del equipo debe estar dentro del margen para poder apuntarse. Por defecto: pádel ± 0,50 (de 2,00 a 5,00 en pasos de 0,25) y tenis exacto.
+                </small>
+              </div>
+              <div class="col-12">
+                <small class="text-muted">También hay que respetar la zona: solo podrán apuntarse equipos cuyo centro de juego esté en ella.</small>
               </div>
             </div>
           </div>
@@ -104,25 +120,52 @@
             }
           </div>
 
+          <!-- RESERVAS -->
+          <div class="panel">
+            <h2 class="panel-title">¿Quién reserva las pistas?</h2>
+            <div class="btn-group w-100 mb-2" role="group" aria-label="Quién reserva">
+              <input type="radio" class="btn-check" id="bkTeams" name="booking_mode" value="teams" [(ngModel)]="model.booking_mode" [disabled]="locked()" />
+              <label class="btn btn-outline-primary" for="bkTeams">Los equipos</label>
+              <input type="radio" class="btn-check" id="bkOrg" name="booking_mode" value="organizer" [(ngModel)]="model.booking_mode" [disabled]="locked()" />
+              <label class="btn btn-outline-primary" for="bkOrg">El organizador</label>
+            </div>
+            <small class="text-muted">
+              @if (model.booking_mode === 'teams') {
+                El equipo local reserva pista por su cuenta, la registra en la app y el rival la acepta.
+              } @else {
+                Tú reservas las pistas de todos los partidos y las registras en la app: los equipos solo reciben el aviso (pueden aplazar si no les viene bien).
+              }
+            </small>
+          </div>
+
           <!-- FORMATO -->
           <div class="panel">
             <h2 class="panel-title">Formato y fechas</h2>
             <div class="row g-2">
               <div class="col-6">
                 <label class="form-label" for="cMin">Mínimo de equipos</label>
-                <input id="cMin" type="number" min="2" max="32" class="form-control" [(ngModel)]="model.min_teams" name="min_teams" [disabled]="locked()" />
+                <input id="cMin" type="number" [min]="tournament ? rules.TOURNAMENT_MIN_TEAMS : 2" max="32" class="form-control" [(ngModel)]="model.min_teams" name="min_teams" [disabled]="locked()" />
               </div>
               <div class="col-6">
                 <label class="form-label" for="cMax">Máximo de equipos</label>
-                <input id="cMax" type="number" min="2" max="32" class="form-control" [(ngModel)]="model.max_teams" name="max_teams" [disabled]="locked()" />
+                <input id="cMax" type="number" [min]="2" [max]="tournament ? rules.TOURNAMENT_MAX_TEAMS : 32" class="form-control" [(ngModel)]="model.max_teams" name="max_teams" [disabled]="locked()" />
               </div>
-              <div class="col-12">
-                <div class="form-check form-switch">
-                  <input class="form-check-input" type="checkbox" id="cDouble" [(ngModel)]="model.double_round" name="double_round" [disabled]="locked()" />
-                  <label class="form-check-label" for="cDouble">Ida y vuelta (si no, un solo partido contra cada equipo)</label>
+              @if (tournament) {
+                <div class="col-12">
+                  <small class="text-muted">
+                    Torneo de partido único: el que gana pasa a la siguiente ronda y el que pierde queda eliminado. Entre
+                    {{ rules.TOURNAMENT_MIN_TEAMS }} y {{ rules.TOURNAMENT_MAX_TEAMS }} equipos; si no son potencia de 2, algunos equipos pasan directos a la 2.ª ronda.
+                  </small>
                 </div>
-                <small class="text-muted">Con estos datos: {{ summary }}.</small>
-              </div>
+              } @else {
+                <div class="col-12">
+                  <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="cDouble" [(ngModel)]="model.double_round" name="double_round" [disabled]="locked()" />
+                    <label class="form-check-label" for="cDouble">Ida y vuelta (si no, un solo partido contra cada equipo)</label>
+                  </div>
+                </div>
+              }
+              <div class="col-12"><small class="text-muted">Con estos datos: {{ summary }}.</small></div>
               <div class="col-6">
                 <label class="form-label" for="cStart">Inicio *</label>
                 <input id="cStart" type="date" class="form-control" [min]="isEdit ? '' : today" [(ngModel)]="model.start_date" name="start_date" [disabled]="locked()" />
@@ -153,28 +196,98 @@
             }
           </div>
 
-          <!-- PUNTUACIÓN -->
+          <!-- FECHAS SIN JUEGO -->
           <div class="panel">
-            <h2 class="panel-title">Sistema de puntuación</h2>
-            <div class="row g-2">
-              <div class="col-4">
-                <label class="form-label" for="cPw">Victoria</label>
-                <input id="cPw" type="number" min="0" max="10" class="form-control" [(ngModel)]="model.points_win" name="points_win" [disabled]="locked()" />
+            <h2 class="panel-title">Fechas sin juego</h2>
+            <p class="small text-muted">
+              Periodos en los que no se disputa la competición (Navidad, agosto por el calor...). Las semanas que queden
+              <strong>completamente</strong> dentro de un periodo se saltan en el calendario, y no se puede reservar pista en esos días.
+            </p>
+            @for (b of model.blackout_ranges; track $index) {
+              <div class="row g-2 align-items-end mb-2">
+                <div class="col-6 col-md-3">
+                  <label class="form-label small" [for]="'bf' + $index">Desde</label>
+                  <input [id]="'bf' + $index" type="date" class="form-control" [(ngModel)]="b.from" [name]="'bf' + $index" [disabled]="locked()" />
+                </div>
+                <div class="col-6 col-md-3">
+                  <label class="form-label small" [for]="'bt' + $index">Hasta</label>
+                  <input [id]="'bt' + $index" type="date" class="form-control" [min]="b.from" [(ngModel)]="b.to" [name]="'bt' + $index" [disabled]="locked()" />
+                </div>
+                <div class="col-9 col-md-4">
+                  <label class="form-label small" [for]="'bl' + $index">Motivo</label>
+                  <input [id]="'bl' + $index" class="form-control" placeholder="Navidad, verano..." [(ngModel)]="b.label" [name]="'bl' + $index" [disabled]="locked()" />
+                </div>
+                <div class="col-3 col-md-2 d-grid">
+                  <button class="btn btn-outline-danger" type="button" [disabled]="locked()" (click)="removeBlackout($index)" aria-label="Quitar periodo">Quitar</button>
+                </div>
               </div>
-              <div class="col-4">
-                <label class="form-label" for="cPd">Empate</label>
-                <input id="cPd" type="number" min="0" max="10" class="form-control" [(ngModel)]="model.points_draw" name="points_draw" [disabled]="locked()" />
-              </div>
-              <div class="col-4">
-                <label class="form-label" for="cPl">Derrota</label>
-                <input id="cPl" type="number" min="0" max="10" class="form-control" [(ngModel)]="model.points_loss" name="points_loss" [disabled]="locked()" />
-              </div>
-            </div>
-            <small class="text-muted d-block mt-2">
-              En pádel y tenis no suele haber empates (siempre hay un ganador), así que normalmente solo cuentan victoria y derrota.
-              Desempates: enfrentamiento directo, diferencia de sets y diferencia de juegos.
-            </small>
+            }
+            @if (!locked()) {
+              <button class="btn btn-outline-primary btn-sm" type="button" (click)="addBlackout()">+ Añadir periodo sin juego</button>
+            }
           </div>
+
+          <!-- DIVISIONES -->
+          @if (!tournament) {
+            <div class="panel">
+              <h2 class="panel-title">Divisiones (opcional)</h2>
+              <p class="small text-muted">
+                Enlaza esta liga con otra para crear divisiones (Primera, Segunda, Tercera...): al acabar la temporada, los mejores de la inferior
+                <strong>ascienden</strong> y los últimos de la superior <strong>descienden</strong>. La división superior no puede tener menos nivel que esta.
+              </p>
+              <label class="form-label" for="cUpper">Esta liga es la división inferior de...</label>
+              <select id="cUpper" class="form-select" [(ngModel)]="model.upper_competition_id" name="upper" [disabled]="locked() || hasEntries() && !model.upper_competition_id">
+                <option [ngValue]="null">Ninguna (liga independiente)</option>
+                @for (u of uppers(); track u.id) {
+                  <option [ngValue]="u.id">{{ u.name }}</option>
+                }
+              </select>
+              @if (!uppers().length) {
+                <small class="text-muted d-block mt-1">
+                  No hay ligas tuyas disponibles con el mismo deporte, categoría y zona y con nivel igual o superior. Rellena antes esos datos.
+                </small>
+              }
+              @if (selectedUpper) {
+                <div class="row g-2 mt-1">
+                  <div class="col-6">
+                    <label class="form-label" for="cProm">Ascienden a «{{ selectedUpper.name }}»</label>
+                    <input id="cProm" type="number" min="1" class="form-control" [(ngModel)]="model.promote_count" name="promote_count" [disabled]="locked()" />
+                    <small class="text-muted">Los primeros de esta liga.</small>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label" for="cRel">Descienden a esta liga</label>
+                    <input id="cRel" type="number" min="0" class="form-control" [(ngModel)]="model.relegate_count" name="relegate_count" [disabled]="locked()" />
+                    <small class="text-muted">Los últimos de «{{ selectedUpper.name }}».</small>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- PUNTUACIÓN -->
+          @if (!tournament) {
+            <div class="panel">
+              <h2 class="panel-title">Sistema de puntuación</h2>
+              <div class="row g-2">
+                <div class="col-4">
+                  <label class="form-label" for="cPw">Victoria</label>
+                  <input id="cPw" type="number" min="0" max="10" class="form-control" [(ngModel)]="model.points_win" name="points_win" [disabled]="locked()" />
+                </div>
+                <div class="col-4">
+                  <label class="form-label" for="cPd">Empate</label>
+                  <input id="cPd" type="number" min="0" max="10" class="form-control" [(ngModel)]="model.points_draw" name="points_draw" [disabled]="locked()" />
+                </div>
+                <div class="col-4">
+                  <label class="form-label" for="cPl">Derrota</label>
+                  <input id="cPl" type="number" min="0" max="10" class="form-control" [(ngModel)]="model.points_loss" name="points_loss" [disabled]="locked()" />
+                </div>
+              </div>
+              <small class="text-muted d-block mt-2">
+                Por defecto: victoria 3 · empate 0 · derrota 1. En pádel y tenis no hay empates (siempre hay un ganador). La victoria debe dar al menos tantos puntos como las demás.
+                Desempates: enfrentamiento directo, diferencia de sets y diferencia de juegos.
+              </small>
+            </div>
+          }
 
           <!-- ORGANIZADOR -->
           <div class="panel">
@@ -207,6 +320,10 @@
               <label class="form-label" for="cRules">Reglas</label>
               <textarea id="cRules" rows="5" class="form-control" [(ngModel)]="model.rules" name="rules" placeholder="Formato de los partidos, plazos, qué hacer si hay desacuerdo..."></textarea>
             </div>
+            <small class="text-muted d-block mt-2">
+              Reglas que aplica la app: se puede aplazar un partido hasta {{ rules.POSTPONE_MAX_DAYS }} días (si no se juega a tiempo, pierde quien aplazó);
+              {{ rules.NO_SHOW_CONSECUTIVE_LIMIT }} incomparecencias seguidas, o {{ rules.NO_SHOW_TOTAL_LIMIT }} en total, expulsan al equipo.
+            </small>
           </div>
 
           <div class="d-grid gap-2">

@@ -7,8 +7,8 @@
 
     @if (auth.isLoggedIn()) {
       <div class="d-flex align-items-center gap-2">
-        <a class="btn btn-light btn-sm rounded-pill fw-bold position-relative" routerLink="/notifications" aria-label="Notificaciones">
-          🔔
+        <a class="btn btn-outline-light btn-sm rounded-pill fw-bold d-inline-flex align-items-center gap-2" routerLink="/notifications" [attr.aria-label]="'Avisos: ' + notifs.unread() + ' sin leer'">
+          Avisos
           @if (notifs.unread() > 0) {
             <span class="notif-badge">{{ notifs.unread() > 9 ? '9+' : notifs.unread() }}</span>
           }

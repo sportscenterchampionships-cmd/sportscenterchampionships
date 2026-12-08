@@ -1,12 +1,23 @@
 import { inject, Injectable } from '@angular/core';
-import { Competition, Game, GameAction, GameDetail, GameResult, GameView, SetScore, Team } from '../../models/app.interface';
+import { Competition, Game, GameAction, GameDetail, GameResult, GameView, Postponement, SetScore, Team } from '../../models/app.interface';
 import { CompetitionsRepository, GamesRepository, ProfilesRepository, TeamsRepository } from '../../core/data/repositories';
 import { Clock } from '../../core/data/clock';
 import { RULES } from '../../core/domain/constants';
 import { computeOverlap } from '../../core/logic/availability';
 import { addDays, parseLocal, toDateStr, weekEnd } from '../../core/logic/dates';
+import { isBlackoutDay } from '../../core/logic/schedule';
 import { fmtDate, fmtDateTime } from '../../core/logic/format';
-import { AutoTransition, availableActions, dueAutoTransitions, dueReminders, ReminderKind } from '../../core/logic/game-flow';
+import {
+  AutoTransition,
+  availableActions,
+  dueAutoTransitions,
+  dueReminders,
+  noShowStrikes,
+  postponeDeadline,
+  postponeOptions,
+  ReminderKind,
+  shouldExpel,
+} from '../../core/logic/game-flow';
 import { formatSets, validateSets, walkoverSets } from '../../core/logic/result';
 import { AuthService } from '../auth/auth.service';
 import { CompetitionService } from '../competition/competition.service';
@@ -19,6 +30,12 @@ export interface BookingInput {
   court: string;
   date: string; // YYYY-MM-DD
   time: string; // HH:mm
+}
+
+export interface PostponeInput {
+  to_week: string; // lunes de la nueva semana
+  reason_type: 'injury' | 'schedule' | 'other';
+  reason: string;
 }
 
 export type OrganizerResultInput = { sets: SetScore[] } | { walkover_absent: 'home' | 'away' };
@@ -89,7 +106,10 @@ export class GameService {
         competition_name: comp?.name ?? 'Competición',
         sport: comp?.sport ?? 'padel',
         my_team_id: myTeamId,
-        actions: comp?.status === 'running' || comp?.status === 'finished' ? availableActions(g, { myTeamId, isOrganizer: isOrg }, now) : [],
+        actions:
+          comp?.status === 'running' || comp?.status === 'finished'
+            ? availableActions(g, { myTeamId, isOrganizer: isOrg, bookingMode: comp.booking_mode, blackouts: comp.blackout_ranges }, now)
+            : [],
         location: b ? (b.court ? `${b.center_name} · ${b.court}` : b.center_name) : null,
         starts_at: b?.starts_at ?? null,
       };
@@ -106,11 +126,20 @@ export class GameService {
     return this.toViews(await this.games.listByCompetition(competitionId));
   }
 
-  /** Partidos que requieren una decisión del organizador (disputas e incomparecencias). */
+  /** Partidos que requieren una acción del organizador (disputas, incomparecencias y reservas si le corresponden). */
   async listNeedingOrganizer(): Promise<GameView[]> {
     const out: Game[] = [];
     for (const c of await this.competitionService.organizedRunning()) {
-      out.push(...(await this.games.listByCompetition(c.id)).filter((g) => g.status === 'disputed' || g.status === 'no_show_reported'));
+      const announced = addDays(this.clock.now(), RULES.ANNOUNCE_DAYS_BEFORE).getTime();
+      out.push(
+        ...(await this.games.listByCompetition(c.id)).filter(
+          (g) =>
+            g.status === 'disputed' ||
+            g.status === 'no_show_reported' ||
+            // si reserva el organizador, los partidos anunciados sin pista le tocan a él
+            (c.booking_mode === 'organizer' && g.status === 'scheduled' && parseLocal(g.week_start).getTime() <= announced),
+        ),
+      );
     }
     return this.toViews(out);
   }
@@ -147,6 +176,9 @@ export class GameService {
       away_team: away,
       rival_phone: rivalPhone,
       is_organizer: isOrg,
+      booking_mode: comp.booking_mode,
+      postpone_options: postponeOptions(game, comp.blackout_ranges, this.clock.now()),
+      postpone_deadline: toDateStr(postponeDeadline(game)),
       overlap: computeOverlap(home.availability, away.availability),
     };
   }
@@ -169,7 +201,7 @@ export class GameService {
     const editable = comp.status === 'running' || (comp.status === 'finished' && isOrg && action === 'organizer_set_result');
     if (!editable) throw new AppError('La competición no está en curso.');
 
-    if (!availableActions(game, { myTeamId, isOrganizer: isOrg }, this.clock.now()).includes(action)) {
+    if (!availableActions(game, { myTeamId, isOrganizer: isOrg, bookingMode: comp.booking_mode, blackouts: comp.blackout_ranges }, this.clock.now()).includes(action)) {
       throw new AppError('Esta acción no está disponible ahora mismo.');
     }
     return { game, comp, home, away, myTeamId, isOrg, uid };
@@ -183,11 +215,10 @@ export class GameService {
     await this.games.update(g);
   }
 
-  /** El equipo local informa de la reserva; el rival debe aceptarla. */
-  async proposeBooking(gameId: string, input: BookingInput): Promise<void> {
-    const c = await this.prep(gameId, 'propose_booking');
+  /** Valida el día y la hora de una reserva: futura, dentro de la semana (más margen) y fuera de las fechas sin juego. */
+  private validateBooking(c: Ctx, input: BookingInput): { place: string; starts_at: string } {
     const place = input.center_name.trim();
-    if (!place) throw new AppError('Indica el club donde has reservado la pista.');
+    if (!place) throw new AppError('Indica el club donde está reservada la pista.');
     if (!input.date || !input.time) throw new AppError('Indica el día y la hora de la reserva.');
 
     const starts_at = `${input.date}T${input.time}`;
@@ -197,6 +228,14 @@ export class GameService {
     const from = parseLocal(c.game.week_start);
     const to = addDays(weekEnd(c.game.week_start), RULES.GRACE_DAYS);
     if (when < from || when > to) throw new AppError(`La reserva debe estar entre el ${fmtDate(c.game.week_start)} y el ${fmtDate(toDateStr(to))}.`);
+    if (isBlackoutDay(input.date, c.comp.blackout_ranges)) throw new AppError('Ese día la competición no se juega (periodo sin juego).');
+    return { place, starts_at };
+  }
+
+  /** El equipo local informa de la reserva; el rival debe aceptarla. */
+  async proposeBooking(gameId: string, input: BookingInput): Promise<void> {
+    const c = await this.prep(gameId, 'propose_booking');
+    const { place, starts_at } = this.validateBooking(c, input);
 
     const g = c.game;
     g.booking = {
@@ -213,6 +252,74 @@ export class GameService {
     delete g.flags.last_booking_rejection;
     await this.save(g);
     await this.notifs.notify(await this.members(c.away.id), 'booking_proposed', { rival: c.home.name, place, date: fmtDateTime(starts_at) }, this.link(g.id), [c.uid]);
+  }
+
+  /** Reserva hecha directamente por el organizador (modo "el organizador reserva"): queda confirmada. */
+  async organizerBook(gameId: string, input: BookingInput): Promise<void> {
+    const c = await this.prep(gameId, 'organizer_book');
+    const { place, starts_at } = this.validateBooking(c, input);
+    const now = this.clock.iso();
+
+    const g = c.game;
+    g.booking = {
+      center_id: input.center_id,
+      center_name: place,
+      court: input.court.trim() || null,
+      starts_at,
+      proposed_by_team_id: c.home.id,
+      proposed_at: now,
+      accepted_at: now,
+      accepted_by: 'organizer',
+    };
+    g.status = 'booked';
+    // si se cambia la reserva, los recordatorios del partido vuelven a enviarse
+    delete g.flags.match_reminder_at;
+    delete g.flags.result_reminder_at;
+    await this.save(g);
+    const where = input.court.trim() ? `${place} · ${input.court.trim()}` : place;
+    for (const [mine, other] of [[c.home, c.away], [c.away, c.home]] as const) {
+      await this.notifs.notify(await this.members(mine.id), 'booking_assigned', { team: mine.name, rival: other.name, place: where, date: fmtDateTime(starts_at) }, this.link(g.id), [c.uid]);
+    }
+  }
+
+  /**
+   * Aplaza el partido a otra semana (lesión, falta de coincidencia de horarios...). Como máximo hasta 30 días
+   * después de su semana original: si no se juega a tiempo, pierde el equipo que aplazó.
+   */
+  async postpone(gameId: string, input: PostponeInput): Promise<void> {
+    const c = await this.prep(gameId, 'postpone');
+    const options = postponeOptions(c.game, c.comp.blackout_ranges, this.clock.now());
+    if (!options.includes(input.to_week)) {
+      throw new AppError(`Solo puedes aplazarlo a una de estas semanas: ${options.map(fmtDate).join(', ')} (máximo ${RULES.POSTPONE_MAX_DAYS} días tras la fecha original).`);
+    }
+    const reason = input.reason.trim();
+    if (input.reason_type === 'other' && reason.length < 3) throw new AppError('Explica brevemente el motivo del aplazamiento.');
+
+    const g = c.game;
+    const byTeam = c.myTeamId;
+    const entry: Postponement = {
+      requested_at: this.clock.iso(),
+      by: byTeam ? 'team' : 'organizer',
+      team_id: byTeam,
+      reason_type: input.reason_type,
+      reason: reason || (input.reason_type === 'injury' ? 'Lesión' : 'Sin coincidencia de horarios'),
+      from_week: g.week_start,
+      to_week: input.to_week,
+    };
+    g.postponements = [...g.postponements, entry];
+    if (byTeam) g.postponed_by_team_id = byTeam;
+    g.week_start = input.to_week;
+    g.booking = null;
+    g.status = 'scheduled';
+    // el partido vuelve a empezar su ciclo de avisos
+    g.flags = g.flags.advances_team_id ? { advances_team_id: g.flags.advances_team_id } : {};
+    await this.save(g);
+
+    const params = { team: c.home.name, rival: c.away.name, date: fmtDate(input.to_week), reason: entry.reason };
+    const who = byTeam
+      ? [c.comp.organizer_id, ...(await this.members(byTeam === c.home.id ? c.away.id : c.home.id))]
+      : [...(await this.members(c.home.id)), ...(await this.members(c.away.id))];
+    await this.notifs.notify(who, 'game_postponed', params, this.link(g.id), [c.uid]);
   }
 
   async respondBooking(gameId: string, accept: boolean, reason = ''): Promise<void> {
@@ -245,6 +352,7 @@ export class GameService {
       sets,
       winner_team_id: v.winner === 'home' ? g.home_team_id : g.away_team_id,
       walkover: false,
+      walkover_reason: null,
       reported_by_team_id: c.myTeamId,
       reported_at: this.clock.iso(),
       confirmed_at: null,
@@ -304,6 +412,7 @@ export class GameService {
         sets: walkoverSets(input.walkover_absent),
         winner_team_id: absentHome ? g.away_team_id : g.home_team_id,
         walkover: true,
+        walkover_reason: 'no_show',
         reported_by_team_id: null,
         reported_at: now,
         confirmed_at: now,
@@ -318,6 +427,7 @@ export class GameService {
         sets: input.sets,
         winner_team_id: v.winner === 'home' ? g.home_team_id : g.away_team_id,
         walkover: false,
+        walkover_reason: null,
         reported_by_team_id: null,
         reported_at: now,
         confirmed_at: now,
@@ -334,6 +444,7 @@ export class GameService {
     for (const [mine, other] of [[c.home, c.away], [c.away, c.home]] as const) {
       await this.notifs.notify(await this.members(mine.id), 'result_set_by_organizer', { team: mine.name, rival: other.name, result: text }, this.link(g.id), [c.uid]);
     }
+    if (result.walkover) await this.enforceNoShowLimits(c.comp, result.winner_team_id === g.home_team_id ? g.away_team_id : g.home_team_id);
     await this.competitionService.checkFinish(c.comp.id);
   }
 
@@ -363,6 +474,7 @@ export class GameService {
       sets: walkoverSets(absentSide),
       winner_team_id: absentSide === 'home' ? g.away_team_id : g.home_team_id,
       walkover: true,
+      walkover_reason: 'no_show',
       reported_by_team_id: ns.reported_by_team_id,
       reported_at: ns.reported_at,
       confirmed_at: now,
@@ -374,7 +486,20 @@ export class GameService {
     for (const [mine, other] of [[home, away], [away, home]] as const) {
       await this.notifs.notify(await this.members(mine.id), 'no_show_confirmed', { team: mine.name, rival: other.name }, this.link(g.id), [actor]);
     }
+    await this.enforceNoShowLimits(comp, ns.absent_team_id);
     await this.competitionService.checkFinish(comp.id);
+  }
+
+  /** Dos incomparecencias seguidas, o tres en total, expulsan al equipo de la liga. */
+  private async enforceNoShowLimits(comp: Competition, absentTeamId: string): Promise<void> {
+    if (comp.type !== 'league') return; // en un torneo, perder ya significa quedar eliminado
+    const strikes = noShowStrikes(await this.games.listByCompetition(comp.id), absentTeamId);
+    if (!shouldExpel(strikes)) return;
+    const why =
+      strikes.consecutive >= RULES.NO_SHOW_CONSECUTIVE_LIMIT
+        ? `${RULES.NO_SHOW_CONSECUTIVE_LIMIT} incomparecencias seguidas`
+        : `${RULES.NO_SHOW_TOTAL_LIMIT} incomparecencias en la competición`;
+    await this.competitionService.expelTeam(comp.id, absentTeamId, why);
   }
 
   private async applyAuto(g: Game, kind: AutoTransition, comp: Competition, home: Team, away: Team): Promise<void> {
@@ -395,6 +520,27 @@ export class GameService {
       await this.competitionService.checkFinish(comp.id);
     } else if (kind === 'auto_confirm_no_show' && g.no_show) {
       await this.applyNoShow(g, comp, home, away, 'auto', null);
+    } else if (kind === 'postponement_forfeit' && g.postponed_by_team_id) {
+      const loser = g.postponed_by_team_id === home.id ? home : away;
+      const winner = loser === home ? away : home;
+      const now = this.clock.iso();
+      g.result = {
+        sets: walkoverSets(loser === home ? 'home' : 'away'),
+        winner_team_id: winner.id,
+        walkover: true,
+        walkover_reason: 'postponement',
+        reported_by_team_id: null,
+        reported_at: now,
+        confirmed_at: now,
+        confirmed_by: 'auto',
+        dispute_reason: null,
+      };
+      g.status = 'walkover';
+      g.booking = null;
+      await this.save(g);
+      const who = [comp.organizer_id, ...(await this.members(home.id)), ...(await this.members(away.id))];
+      await this.notifs.notify(who, 'postponement_forfeit', { team: loser.name, rival: winner.name, competition: comp.name }, this.link(g.id));
+      await this.competitionService.checkFinish(comp.id);
     }
   }
 
@@ -404,10 +550,16 @@ export class GameService {
     const place = g.booking ? (g.booking.court ? `${g.booking.center_name} · ${g.booking.court}` : g.booking.center_name) : '';
 
     switch (kind) {
-      case 'announce':
+      case 'announce': {
         g.flags.announced_at = now;
-        await this.notifs.notify(await this.members(home.id), 'game_announced', { team: home.name, rival: away.name, round: g.round, date: fmtDate(g.week_start), isLocal: true }, link);
-        await this.notifs.notify(await this.members(away.id), 'game_announced', { team: away.name, rival: home.name, round: g.round, date: fmtDate(g.week_start), isLocal: false }, link);
+        const organizerBooks = comp.booking_mode === 'organizer';
+        await this.notifs.notify(await this.members(home.id), 'game_announced', { team: home.name, rival: away.name, round: g.round, date: fmtDate(g.week_start), isLocal: true, organizerBooks }, link);
+        await this.notifs.notify(await this.members(away.id), 'game_announced', { team: away.name, rival: home.name, round: g.round, date: fmtDate(g.week_start), isLocal: false, organizerBooks }, link);
+        break;
+      }
+      case 'organizer_booking_needed':
+        g.flags.booking_reminder_at = now;
+        await this.notifs.notify([comp.organizer_id], 'organizer_booking_needed', { team: home.name, rival: away.name, round: g.round, competition: comp.name }, link);
         break;
       case 'booking_reminder':
         g.flags.booking_reminder_at = now;
@@ -455,7 +607,7 @@ export class GameService {
 
       const before = JSON.stringify(game);
       for (const t of dueAutoTransitions(game, now)) await this.applyAuto(game, t, comp, home, away);
-      for (const k of dueReminders(game, now)) await this.sendReminder(game, k, comp, home, away);
+      for (const k of dueReminders(game, now, comp.booking_mode)) await this.sendReminder(game, k, comp, home, away);
 
       if (JSON.stringify(game) !== before) {
         await this.save(game);

@@ -64,9 +64,6 @@
 
 /* Contador de notificaciones sin leer */
 .notif-badge {
-  position: absolute;
-  top: -6px;
-  right: -6px;
   min-width: 18px;
   height: 18px;
   padding: 0 5px;

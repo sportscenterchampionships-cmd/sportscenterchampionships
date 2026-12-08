@@ -15,6 +15,7 @@
         <div class="meta-row">
           <span class="meta-tag">{{ status[competition.status] }}</span>
           <span class="meta-tag">{{ type[competition.type] }} · {{ sport[competition.sport] }}</span>
+          <span class="meta-tag">Nivel {{ levelLabel(competition.sport, competition.level) }}</span>
           <span class="meta-tag">{{ competition.status === 'enrolling' ? 'Inicio ' + date(competition.start_date) : competition.teams_count + ' equipos' }}</span>
           @if (competition.access === 'private') {
             <span class="meta-tag">🔒 Privada</span>

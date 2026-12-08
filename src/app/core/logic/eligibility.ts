@@ -1,5 +1,5 @@
 import { Competition, CompetitionEntry, SportCenter, Team } from '../../models/app.interface';
-import { LEVEL_LABEL, GENDER_LABEL, MIN_PLAYERS, RULES, SPORT_LABEL, ZONE_LABEL } from '../domain/constants';
+import { GENDER_LABEL, levelLabel, levelRangeText, MIN_PLAYERS, SPORT_LABEL, ZONE_LABEL } from '../domain/constants';
 
 export interface EligibilityInput {
   team: Team;
@@ -16,8 +16,9 @@ export interface Eligibility {
   reasons: string[];
 }
 
-export function isLevelCompatible(teamLevel: number, competitionLevel: number): boolean {
-  return Math.abs(teamLevel - competitionLevel) <= RULES.LEVEL_TOLERANCE;
+/** Compara en cuartos de punto para evitar errores de decimales. */
+export function isLevelCompatible(teamLevel: number, competitionLevel: number, tolerance: number): boolean {
+  return Math.round(Math.abs(teamLevel - competitionLevel) * 4) <= Math.round(tolerance * 4);
 }
 
 /**
@@ -31,7 +32,11 @@ export function checkEligibility(i: EligibilityInput): Eligibility {
   if (c.status !== 'enrolling') reasons.push('La competición ya no admite inscripciones.');
   if (!team.active) reasons.push('El equipo está inactivo.');
   if (team.sport !== c.sport) reasons.push(`Es una competición de ${SPORT_LABEL[c.sport]}.`);
-  if (!isLevelCompatible(team.level, c.level)) reasons.push(`El nivel debe ser ${LEVEL_LABEL[c.level]}.`);
+  if (team.sport === c.sport && !isLevelCompatible(team.level, c.level, c.level_tolerance)) {
+    reasons.push(
+      `El nivel del equipo (${levelLabel(team.sport, team.level)}) no encaja: la competición admite ${levelRangeText(c.sport, c.level, c.level_tolerance)}.`,
+    );
+  }
   if (team.gender !== c.gender) reasons.push(`La categoría es ${GENDER_LABEL[c.gender].toLowerCase()}.`);
   if (team.zone !== c.zone) reasons.push(`La zona de la competición es ${ZONE_LABEL[c.zone]}.`);
 

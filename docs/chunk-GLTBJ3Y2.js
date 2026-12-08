@@ -1,0 +1,1 @@
+import{d as n}from"./chunk-ML5MNUAV.js";var r=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}),e=new Intl.DateTimeFormat("es-ES",{day:"numeric",month:"short"});function i(t){return r.format(n(t))}function m(t){return e.format(n(t))}function a(t){return r.format(new Date(t))}export{i as a,m as b,a as c};

@@ -1,7 +1,7 @@
 import { NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LEVELS, SPORTS } from '../../../core/domain/constants';
+import { LevelDef, levelOptions, SPORTS } from '../../../core/domain/constants';
 import { Level, SportCard, SportKey, SportLevel } from '../../../models/app.interface';
 
 @Component({
@@ -18,7 +18,11 @@ export class SportsSelectorComponent implements OnInit {
   @Input() showLevel = false;
   @Output() sportsSelected = new EventEmitter<SportLevel[]>();
 
-  readonly levels = LEVELS;
+  private readonly options: Record<string, LevelDef[]> = { padel: levelOptions('padel'), tennis: levelOptions('tennis') };
+
+  levelsFor(sport: SportCard): LevelDef[] {
+    return this.options[sport.key] ?? [];
+  }
 
   sports: SportCard[] = SPORTS.map((s) => ({
     key: s.key,
@@ -47,8 +51,8 @@ export class SportsSelectorComponent implements OnInit {
     this.emitSelected();
   }
 
-  onLevelChange(sport: SportCard, value: string): void {
-    sport.level = value ? (Number(value) as Level) : null;
+  onLevelChange(sport: SportCard, value: Level | null): void {
+    sport.level = value;
     this.emitSelected();
   }
 

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
-import { COMPETITION_STATUS_LABEL, GENDER_LABEL, LEVEL_LABEL, SPORT_LABEL, ZONE_LABEL } from '../../core/domain/constants';
+import { COMPETITION_STATUS_LABEL, GENDER_LABEL, levelLabel, SPORT_LABEL, ZONE_LABEL } from '../../core/domain/constants';
 import { summarizeAvailability } from '../../core/logic/availability';
 import { AuthService } from '../../services/auth/auth.service';
 import { toMessage } from '../../services/core/errors';
@@ -24,7 +24,7 @@ export class TeamDetailComponent implements OnInit {
 
   readonly id = this.route.snapshot.paramMap.get('id')!;
   readonly gender = GENDER_LABEL;
-  readonly level = LEVEL_LABEL;
+  readonly levelLabel = levelLabel;
   readonly sport = SPORT_LABEL;
   readonly zone = ZONE_LABEL;
   readonly compStatus = COMPETITION_STATUS_LABEL;
@@ -33,6 +33,7 @@ export class TeamDetailComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly info = signal<string | null>(null);
   newCaptainId = '';
+  guest = { name: '', phone: '' };
 
   get isCaptain(): boolean {
     return this.detail()?.my_role === 'captain';
@@ -44,8 +45,9 @@ export class TeamDetailComponent implements OnInit {
   get availability() {
     return summarizeAvailability(this.detail()?.team.availability ?? []);
   }
+  /** Jugadores con cuenta (candidatos a capitán). */
   get otherMembers() {
-    return (this.detail()?.members ?? []).filter((m) => m.player_id !== this.auth.userId());
+    return (this.detail()?.members ?? []).filter((m) => m.player_id !== this.auth.userId() && !m.is_guest);
   }
 
   async ngOnInit(): Promise<void> {
@@ -84,6 +86,18 @@ export class TeamDetailComponent implements OnInit {
   transfer(): Promise<void> {
     if (!this.newCaptainId) return Promise.resolve();
     return this.run(() => this.teams.transferCaptain(this.id, this.newCaptainId), 'Capitanía cedida.');
+  }
+
+  async addGuest(): Promise<void> {
+    await this.run(async () => {
+      await this.teams.addGuest(this.id, this.guest);
+      this.guest = { name: '', phone: '' };
+    }, 'Compañero añadido al equipo.');
+  }
+
+  removeGuest(playerId: string, name: string): Promise<void> {
+    if (!confirm(`¿Quitar a ${name} del equipo?`)) return Promise.resolve();
+    return this.run(() => this.teams.removeGuest(this.id, playerId), 'Compañero quitado del equipo.');
   }
 
   async copyLink(): Promise<void> {

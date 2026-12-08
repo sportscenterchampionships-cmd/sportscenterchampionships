@@ -91,6 +91,8 @@ export class AuthService {
       gender: data.gender || null,
       sports: data.sports ?? current?.sports ?? [],
       push_enabled: data.push_enabled ?? current?.push_enabled ?? false,
+      is_guest: false,
+      managed_by: null,
       created_at: current?.created_at ?? this.clock.iso(),
     };
     const saved = await this.profiles.save(profile);

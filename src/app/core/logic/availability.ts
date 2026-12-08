@@ -87,7 +87,15 @@ export function computeOverlap(
   return out;
 }
 
-/** Devuelve un mensaje de error o null si la disponibilidad es válida. */
+/** Minutos disponibles en un día. */
+export function dayMinutes(day: DayAvailability): number {
+  return toIntervals(day).reduce((sum, i) => sum + (i.end - i.start), 0);
+}
+
+/**
+ * Devuelve un mensaje de error o null si la disponibilidad es válida.
+ * Reglas: franjas bien formadas, al menos 3 días y al menos 2 horas en cada día activado.
+ */
 export function validateAvailability(av: DayAvailability[]): string | null {
   for (const d of av) {
     if (!d.enabled) continue;
@@ -99,8 +107,14 @@ export function validateAvailability(av: DayAvailability[]): string | null {
       if (s !== null && e !== null && e <= s) return `${d.label} (${name}): la hora de fin debe ser posterior a la de inicio.`;
     }
   }
-  if (!av.some((d) => toIntervals(d).length > 0)) {
-    return 'Indica al menos una franja horaria disponible.';
+
+  const enabled = av.filter((d) => d.enabled);
+  if (enabled.length < RULES.MIN_AVAILABILITY_DAYS) {
+    return `La disponibilidad debe incluir al menos ${RULES.MIN_AVAILABILITY_DAYS} días.`;
+  }
+  const short = enabled.find((d) => dayMinutes(d) < RULES.MIN_AVAILABILITY_MINUTES);
+  if (short) {
+    return `${short.label}: necesitas al menos ${RULES.MIN_AVAILABILITY_MINUTES / 60} horas de disponibilidad ese día (o desactívalo).`;
   }
   return null;
 }

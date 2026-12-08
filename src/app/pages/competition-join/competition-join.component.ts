@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
-import { ACTIVE_SPORTS, GENDERS, LEVELS, ZONES } from '../../core/domain/constants';
-import { CompetitionFilter, CompetitionSummary } from '../../models/app.interface';
+import { ACTIVE_SPORTS, GENDERS, levelOptions, ZONES } from '../../core/domain/constants';
+import { CompetitionFilter, CompetitionSummary, SportKey } from '../../models/app.interface';
 import { CompetitionService } from '../../services/competition/competition.service';
 import { toMessage } from '../../services/core/errors';
 import { CompetitionCardComponent } from '../components/competition-card/competition-card.component';
@@ -23,11 +23,19 @@ export class CompetitionJoinComponent implements OnInit {
 
   readonly sports = ACTIVE_SPORTS;
   readonly genders = GENDERS;
-  readonly levels = LEVELS;
   readonly zones = ZONES;
 
   filters: CompetitionFilter = { name: '', sport: '', gender: '', level: '', zone: '' };
   code = '';
+
+  /** Niveles del deporte elegido (cada deporte tiene su escala). */
+  get levels() {
+    return this.filters.sport ? levelOptions(this.filters.sport as SportKey) : [];
+  }
+
+  onSportChange(): void {
+    this.filters.level = '';
+  }
 
   readonly results = signal<CompetitionSummary[]>([]);
   readonly loading = signal(false);

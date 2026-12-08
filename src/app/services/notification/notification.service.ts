@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { AppNotification, NotificationType } from '../../models/app.interface';
-import { NotificationsRepository } from '../../core/data/repositories';
+import { NotificationsRepository, ProfilesRepository } from '../../core/data/repositories';
 import { buildNotification, NotifParams } from '../../core/logic/notifications';
 import { AuthService } from '../auth/auth.service';
 import { PushService } from './push.service';
@@ -8,6 +8,7 @@ import { PushService } from './push.service';
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private repo = inject(NotificationsRepository);
+  private profiles = inject(ProfilesRepository);
   private auth = inject(AuthService);
   private push = inject(PushService);
 
@@ -74,7 +75,11 @@ export class NotificationService {
     exclude: (string | null | undefined)[] = [],
   ): Promise<void> {
     const skip = new Set(exclude.filter((x): x is string => !!x));
-    const ids = [...new Set(users)].filter((id) => !skip.has(id));
+    let ids = [...new Set(users)].filter((id) => !skip.has(id));
+    if (!ids.length) return;
+    // los compañeros ficticios (sin cuenta) no reciben avisos
+    const guests = new Set((await this.profiles.getMany(ids)).filter((p) => p.is_guest).map((p) => p.id));
+    ids = ids.filter((id) => !guests.has(id));
     if (!ids.length) return;
     const built = buildNotification(type, params);
     await this.repo.add(ids.map((user_id) => ({ user_id, type, title: built.title, body: built.body, link, push: built.push, read: false })));
