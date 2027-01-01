@@ -15,6 +15,7 @@ export class AuthService {
   readonly profile = signal<Profile | null>(null);
   /** true cuando ya se ha comprobado la sesión al arrancar la app. */
   readonly ready = signal(false);
+  private applyVersion = 0;
 
   readonly isLoggedIn = computed(() => this.user() !== null);
   readonly userId = computed(() => this.user()?.id ?? null);
@@ -24,14 +25,22 @@ export class AuthService {
   /** Se ejecuta una vez al arrancar (APP_INITIALIZER). */
   async init(): Promise<void> {
     if (this.ready()) return;
-    this.repo.onChange((u) => void this.apply(u));
+    this.repo.onChange((u) => void this.apply(u).catch((e) => console.error('[auth] No se pudo actualizar la sesión.', e)));
     await this.apply(await this.repo.getSession());
     this.ready.set(true);
   }
 
   private async apply(u: AuthUser | null): Promise<void> {
+    const version = ++this.applyVersion;
+    if (this.user()?.id !== u?.id) this.profile.set(null);
     this.user.set(u);
-    this.profile.set(u ? await this.profiles.get(u.id) : null);
+    if (!u) {
+      this.profile.set(null);
+      return;
+    }
+    const profile = await this.profiles.get(u.id);
+    // Evita que una respuesta lenta de un usuario anterior reemplace el perfil de la sesión actual.
+    if (version === this.applyVersion && this.user()?.id === u.id) this.profile.set(profile);
   }
 
   async signIn(email: string, password: string): Promise<void> {

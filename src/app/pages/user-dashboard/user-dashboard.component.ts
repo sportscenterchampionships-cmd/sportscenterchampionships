@@ -33,7 +33,9 @@ export class UserDashboardComponent implements OnInit {
 
   readonly teams = signal<TeamSummary[]>([]);
   readonly homeSports = computed(() => {
-    const keys = [...new Set(this.teams().map((team) => team.sport))];
+    const profileKeys = this.auth.profile()?.sports.map((sport) => sport.sport) ?? [];
+    const teamKeys = this.teams().filter((team) => team.membership === 'active').map((team) => team.sport);
+    const keys = [...new Set(profileKeys.length ? profileKeys : teamKeys)];
     return keys.map((key) => ({ key, label: SPORT_LABEL[key], image: SPORT_IMAGE[key] }));
   });
   readonly homeSportDescription = computed(() => {

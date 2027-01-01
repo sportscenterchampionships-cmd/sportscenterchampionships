@@ -16,6 +16,7 @@ export class NotificationService {
   readonly unread = computed(() => this.items().filter((n) => !n.read).length);
 
   private known: Set<string> | null = null;
+  private refreshVersion = 0;
 
   /** Se llama al cambiar de usuario (lo hace AppComponent): olvida lo ya visto y recarga la bandeja. */
   async reset(): Promise<void> {
@@ -24,12 +25,15 @@ export class NotificationService {
   }
 
   async refresh(): Promise<void> {
+    const version = ++this.refreshVersion;
     const uid = this.auth.userId();
     if (!uid) {
       this.items.set([]);
       return;
     }
     const list = await this.repo.listFor(uid);
+    // Una consulta que termina tarde no debe cargar avisos de una sesión anterior.
+    if (version !== this.refreshVersion || this.auth.userId() !== uid) return;
     if (this.known) {
       const known = this.known;
       list.filter((n) => !known.has(n.id) && !n.read && n.push).forEach((n) => void this.push.showLocal(n));
@@ -41,22 +45,28 @@ export class NotificationService {
   async markRead(id: string): Promise<void> {
     const uid = this.auth.requireUserId();
     await this.repo.markRead(uid, [id]);
+    if (this.auth.userId() !== uid) return;
     this.items.update((l) => l.map((n) => (n.id === id ? { ...n, read: true } : n)));
   }
 
   async markAllRead(): Promise<void> {
     const uid = this.auth.requireUserId();
     await this.repo.markRead(uid, 'all');
+    if (this.auth.userId() !== uid) return;
     this.items.update((l) => l.map((n) => ({ ...n, read: true })));
   }
 
   async remove(id: string): Promise<void> {
-    await this.repo.remove(this.auth.requireUserId(), id);
+    const uid = this.auth.requireUserId();
+    await this.repo.remove(uid, id);
+    if (this.auth.userId() !== uid) return;
     this.items.update((l) => l.filter((n) => n.id !== id));
   }
 
   async clear(): Promise<void> {
-    await this.repo.clear(this.auth.requireUserId());
+    const uid = this.auth.requireUserId();
+    await this.repo.clear(uid);
+    if (this.auth.userId() !== uid) return;
     this.items.set([]);
   }
 
