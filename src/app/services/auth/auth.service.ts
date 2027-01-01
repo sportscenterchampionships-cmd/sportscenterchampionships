@@ -47,6 +47,15 @@ export class AuthService {
     await this.apply(await this.repo.signIn(email, password));
   }
 
+  async requestPasswordReset(email: string, redirectTo: string): Promise<void> {
+    await this.repo.requestPasswordReset(email, redirectTo);
+  }
+
+  async updatePassword(password: string): Promise<void> {
+    this.requireUserId();
+    await this.repo.updatePassword(password);
+  }
+
   async signUp(email: string, password: string): Promise<void> {
     await this.apply(await this.repo.signUp(email, password));
   }

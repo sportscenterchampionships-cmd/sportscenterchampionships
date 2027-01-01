@@ -9,7 +9,7 @@ Sportify es una aplicación web móvil primero para organizar equipos, competici
 ### Cuenta y perfil
 
 - Portada pública con acceso a registro e inicio de sesión.
-- Registro, inicio y cierre de sesión con Supabase Auth por correo/contraseña y Google OAuth. Si el proyecto requiere confirmar el email, la app informa al usuario y permite iniciar sesión después.
+- Registro, inicio y cierre de sesión con Supabase Auth por correo/contraseña y Google OAuth; recuperación de contraseña por correo con enlace PKCE. Si el proyecto requiere confirmar el email, la app informa al usuario y permite iniciar sesión después.
 - Perfil con nombre, email, teléfono, idioma, avatar, zona, deportes y nivel por deporte.
 - Compañeros invitados sin cuenta, gestionados por el capitán de su equipo.
 - Baja de cuenta en Supabase: valida capitanías activas, cierra membresías y participaciones, conserva resultados, anonimiza el perfil y elimina la identidad Auth.

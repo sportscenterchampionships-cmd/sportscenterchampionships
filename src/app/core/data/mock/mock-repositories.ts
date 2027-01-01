@@ -80,6 +80,18 @@ export class MockAuthRepository extends AuthRepository {
     return u;
   }
 
+  async requestPasswordReset(_email: string, _redirectTo: string): Promise<void> {
+    throw new Error('La recuperación por correo necesita una cuenta de Supabase.');
+  }
+
+  async updatePassword(password: string): Promise<void> {
+    const id = this.db.getSession();
+    const credential = this.db.d.credentials.find((item) => item.id === id);
+    if (!credential) throw new Error('Inicia sesión para continuar.');
+    credential.password = password;
+    this.db.save();
+  }
+
   /** En modo mock "Google" entra con una cuenta de demostración. */
   async signInWithGoogle(): Promise<void> {
     const email = 'google.demo@demo.es';

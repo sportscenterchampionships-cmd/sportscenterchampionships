@@ -31,6 +31,8 @@ export abstract class AuthRepository {
   abstract onChange(cb: (user: AuthUser | null) => void): () => void;
   abstract signUp(email: string, password: string): Promise<AuthUser>;
   abstract signIn(email: string, password: string): Promise<AuthUser>;
+  abstract requestPasswordReset(email: string, redirectTo: string): Promise<void>;
+  abstract updatePassword(password: string): Promise<void>;
   abstract signInWithGoogle(): Promise<void>;
   abstract signOut(): Promise<void>;
 }

@@ -20,6 +20,18 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/register/register.component').then((m) => m.RegisterComponent),
     data: { backTo: '/login' },
   },
+  {
+    path: 'forgot-password',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/password-recovery/password-recovery.component').then((m) => m.PasswordRecoveryComponent),
+    data: { mode: 'request' },
+  },
+  {
+    path: 'reset-password',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/password-recovery/password-recovery.component').then((m) => m.PasswordRecoveryComponent),
+    data: { mode: 'update' },
+  },
 
   // usuario
   {

@@ -117,7 +117,7 @@ Usar RPC/Postgres para transiciones de varias escrituras y restricciones crític
 
 ### 4.5 Autenticación y archivos
 
-Supabase Auth por contraseña y Google usa `provideData()`. El registro informa cuando se requiere confirmar el email. El trigger crea el perfil inicial. El bucket `avatars` limita tamaño y restringe las rutas al usuario propietario. Verificar los redirect URLs OAuth en Supabase según los dominios locales/producción usados.
+Supabase Auth por contraseña y Google usa `provideData()`. La recuperación usa `resetPasswordForEmail()` y PKCE; el retorno va a `/#/reset-password`, donde la sesión de recuperación permite `updateUser({ password })`. El dominio actual debe estar en Auth → URL Configuration → Redirect URLs. El registro informa cuando se requiere confirmar el email. El trigger crea el perfil inicial. El bucket `avatars` limita tamaño y restringe las rutas al usuario propietario.
 
 ### 4.6 Firebase Cloud Messaging (pendiente)
 

@@ -24,6 +24,9 @@
       <div class="mb-3">
         <label class="form-label" for="loginPassword">Contraseña</label>
         <input id="loginPassword" type="password" class="form-control" [(ngModel)]="password" name="password" autocomplete="current-password" placeholder="••••••••" />
+        @if (!demoUsers.length) {
+          <a class="forgot-link" routerLink="/forgot-password">¿Olvidaste tu contraseña?</a>
+        }
       </div>
 
       <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" [disabled]="loading()">

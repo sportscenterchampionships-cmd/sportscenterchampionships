@@ -100,7 +100,7 @@ Los permisos se comprueban **siempre en los servicios** (no solo ocultando boton
 5. El registro está **abierto a cualquiera**; la **invitación** (4.3) es solo un atajo.
 
 ### 4.2 Entrar (`/login`)
-1. Email y contraseña, o **Continuar con Google**.
+1. Email y contraseña, o **Continuar con Google**. Desde el formulario también se puede elegir «¿Olvidaste tu contraseña?».
 2. Si los datos son incorrectos se muestra «Email o contraseña incorrectos».
 3. Al entrar:
    - si el perfil no tiene nombre → completar perfil;
@@ -133,6 +133,12 @@ Campos: foto, nombre (obligatorio), email (solo lectura), teléfono (opcional), 
 - Sin sesión, cualquier pantalla interna lleva a `/login` y recuerda a dónde se iba.
 - Sin nombre en el perfil, se redirige al alta de perfil.
 - `/dev` (herramientas de prueba) solo existe con datos simulados.
+
+### 4.7 Recuperar contraseña
+1. En `/login`, el usuario abre **¿Olvidaste tu contraseña?** e introduce su email.
+2. La app muestra una respuesta genérica y Supabase envía el enlace si la cuenta existe.
+3. El enlace vuelve a `/#/reset-password`; ahí se valida la sesión PKCE, se pide una contraseña nueva (mínimo 6 caracteres) y se confirma.
+4. El dominio de la app debe estar incluido en **Supabase → Authentication → URL Configuration → Redirect URLs**.
 
 ---
 
@@ -616,7 +622,7 @@ La app se puede instalar como PWA. **Las notificaciones push remotas aún no est
 
 ## 17. Estado actual y pendiente
 
-**Disponible en Supabase:** Auth por contraseña/Google, perfiles y avatares, centros, equipos, competiciones, inscripciones, partidos, notificaciones in-app, procesos programados, expulsiones por incomparecencias y creación transaccional de temporadas enlazadas.
+**Disponible en Supabase:** Auth por contraseña/Google y recuperación de contraseña, perfiles y avatares, centros, equipos, competiciones, inscripciones, partidos, notificaciones in-app, procesos programados, expulsiones por incomparecencias y creación transaccional de temporadas enlazadas.
 
 **[Pendiente] — siguiente fase (Firebase):**
 - Registrar, renovar y revocar tokens FCM por dispositivo.
@@ -625,7 +631,7 @@ La app se puede instalar como PWA. **Las notificaciones push remotas aún no est
 
 **[Pendiente] — validar antes de dar backend por cerrado:**
 - Recorrer con cuentas reales Google/email, permisos RLS, inscripción y ciclo completo de partido/competición; el typecheck no valida autorización en producción.
-- Confirmación de email y recuperación/cambio de contraseña si se habilitan en el proyecto Auth.
+- Confirmación de email y URL de retorno de recuperación configuradas y verificadas para cada dominio real.
 
 **[Pendiente] — funcionalidad:**
 - Exportar un partido al **calendario** del móvil.

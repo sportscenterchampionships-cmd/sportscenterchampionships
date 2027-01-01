@@ -36,6 +36,14 @@ export class SupabaseAuthRepository extends AuthRepository {
     if (!data.user) throw new Error('No se pudo iniciar sesión.');
     return { id: data.user.id, email: data.user.email ?? email };
   }
+  async requestPasswordReset(email: string, redirectTo: string): Promise<void> {
+    const { error } = await this.sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
+    if (error) fail(error);
+  }
+  async updatePassword(password: string): Promise<void> {
+    const { error } = await this.sb.auth.updateUser({ password });
+    if (error) fail(error);
+  }
   async signInWithGoogle(): Promise<void> {
     const { error } = await this.sb.auth.signInWithOAuth({
       provider: 'google',
@@ -77,7 +85,9 @@ export class SupabaseProfilesRepository extends ProfilesRepository {
   async uploadAvatar(userId: string, file: File): Promise<string> {
     const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
     const path = `${userId}/${crypto.randomUUID()}.${ext}`;
-    const { error } = await this.sb.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type });
+    // Cada carga usa una ruta UUID nueva; no necesita upsert, que exigiría SELECT/UPDATE
+    // sobre storage.objects además del permiso de INSERT que ya tiene el propietario.
+    const { error } = await this.sb.storage.from('avatars').upload(path, file, { upsert: false, contentType: file.type });
     if (error) fail(error);
     const { data } = this.sb.storage.from('avatars').getPublicUrl(path);
     return data.publicUrl;
