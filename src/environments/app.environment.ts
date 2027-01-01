@@ -4,7 +4,7 @@ import { initializeApp } from 'firebase/app';
 // https://firebase.google.com/docs/web/setup#available-libraries
 
 // Your web app's Firebase configuration
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: 'AIzaSyDdUpyZUfNF82Za0I6ZwyT7c0zp1-Lasn4',
   authDomain: 'sportcenter-dc002.firebaseapp.com',
   projectId: 'sportcenter-dc002',
@@ -13,8 +13,8 @@ const firebaseConfig = {
   appId: '1:771546243982:web:8a7e8867c7d6c4eb167adf',
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
+export const firebaseApp = initializeApp(firebaseConfig);
+export const firebaseVapidKey = 'BJhoqWNy1-uBdn9vjMI4NH9cVuVX5y2eiiWrriW5KCvPi4fTNXp6xmNrRt4VCwTW_c0D4Ig-6k2dd4cT85tufW4';
 /**
  * Configuración de la app.
  *

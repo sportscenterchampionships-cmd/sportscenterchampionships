@@ -3,6 +3,7 @@
 # Compiled output
 /dist
 /tmp
+/private/
 /out-tsc
 /bazel-out
 

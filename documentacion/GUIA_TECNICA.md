@@ -70,12 +70,12 @@ La app conecta con Supabase mediante la clave publishable pública de `src/envir
 
 ### 4.1 Persistencia y despliegue
 
-- Migraciones `supabase/migrations/20270101000000_...sql` a `...00016_...sql` definen el esquema, constraints, RLS, RPC y Storage. El esquema actual incluye perfiles, detalles/deportes, centros, equipos/miembros/disponibilidad/secretos, competiciones/secretos/inscripciones, partidos, notificaciones, preparación de dispositivos/outbox push y bloqueo del scheduler.
+- Migraciones `supabase/migrations/20270101000000_...sql` a `...00017_...sql` definen el esquema, constraints, RLS, RPC y Storage. El esquema actual incluye perfiles, detalles/deportes, centros, equipos/miembros/disponibilidad/secretos, competiciones/secretos/inscripciones, partidos, notificaciones, dispositivos/outbox push y bloqueo del scheduler.
 - `src/app/core/data/database.types.ts` se genera desde el esquema remoto con `supabase gen types`; volver a generarlo después de migrar.
 - `provideData()` mapea Auth, perfiles, centros, equipos, competiciones, partidos y notificaciones a repositorios Supabase. Los servicios siguen siendo la API usada por la UI.
 - Edge Functions autenticadas: `team-commands`, `competition-commands`, `game-commands`, `notification-commands`, `delete-account`. `scheduled-tasks` no valida JWT de Supabase porque valida su propio header `x-scheduler-secret`; este secreto vive en Supabase Functions Secrets y Vault.
 - `pg_cron` llama a `scheduled-tasks` cada cinco minutos. Un lease en Postgres evita ejecuciones simultáneas. El job inicia competiciones vencidas, genera calendarios/cuadros, resuelve reservas/resultados/incomparecencias vencidas, notifica, avanza torneos, expulsa equipos que alcanzan el límite y cierra ligas.
-- Firebase queda separado de este backend: notificaciones in-app se persisten en Supabase, el envío FCM no está implementado.
+- Firebase Messaging se integra con este backend: la bandeja y outbox se persisten en Supabase; el envío FCM HTTP v1 se ejecuta en `scheduled-tasks`.
 
 ### 4.2 Matriz de lectura y permisos implementada
 
@@ -119,19 +119,20 @@ Usar RPC/Postgres para transiciones de varias escrituras y restricciones crític
 
 Supabase Auth por contraseña y Google usa `provideData()`. La recuperación usa `resetPasswordForEmail()` y PKCE; el retorno va a `/#/reset-password`, donde la sesión de recuperación permite `updateUser({ password })`. El dominio actual debe estar en Auth → URL Configuration → Redirect URLs. El registro informa cuando se requiere confirmar el email. El trigger crea el perfil inicial. El bucket `avatars` limita tamaño y restringe las rutas al usuario propietario.
 
-### 4.6 Firebase Cloud Messaging (pendiente)
+### 4.6 Firebase Cloud Messaging
 
 - Firebase se usa para transporte push; Supabase conserva notificaciones, preferencias y asociación perfil-dispositivo.
-- El cliente Angular inicializa Firebase Web, solicita permiso en contexto HTTPS, obtiene/renueva el token con VAPID de Firebase y lo registra mediante un repositorio protegido. El usuario puede revocar y cerrar sesión debe desvincular el dispositivo según la política definida.
-- El service worker de FCM debe convivir con el service worker PWA de Angular; comprobar actualización, mensajes en foreground/background, navegación al tocar el aviso y soporte de navegadores antes de darlo por terminado.
-- El envío se ejecuta en servidor con FCM HTTP v1. Preferencia inicial: Edge Function autenticada que drena eventos pendientes/outbox y usa secretos de servicio guardados en Supabase; nunca enviar desde el cliente ni hacer una petición FCM sin autenticar.
-- Hacer el envío reintentable, eliminar tokens inválidos y evitar duplicar pushes usando un idempotency/event key. El éxito de FCM no sustituye la notificación persistida en Supabase.
+- El cliente Angular inicializa Firebase Web, solicita permiso en contexto seguro, obtiene/renueva el token con VAPID y lo registra con `register_push_device`. `unregister_push_device` elimina el token del dispositivo cuando se desactivan los avisos.
+- El service worker FCM se registra en un ámbito separado del worker PWA de Angular. Los mensajes foreground muestran la notificación desde el cliente; los mensajes background se muestran desde `firebase-messaging-sw.js` y abren la ruta de la notificación.
+- El trigger `notifications_enqueue_push` crea una fila outbox solo cuando el aviso lleva `push = true`, el perfil tiene `push_enabled` y existe un dispositivo activo. El cliente no puede leer ni escribir la cola.
+- `scheduled-tasks` consume la cola con cuenta de servicio FCM HTTP v1, marca entregas, reintenta fallos transitorios con backoff y desactiva tokens que FCM marca como inválidos. La cuenta de servicio está en el secreto `FIREBASE_SERVICE_ACCOUNT_B64`; nunca incluirla en Angular ni Git.
+- Migración 17, secreto y despliegue de la Edge Function están aplicados en el proyecto remoto. Falta validar la entrega real en dispositivos, incluyendo segundo plano e iOS instalado.
 
 ### 4.7 Orden restante
 
 1. Validar manualmente con cuentas reales Auth/Google, RLS, carga de perfil y cada recorrido de dominio.
 2. Revisar logs/resultado del cron, carreras/idempotencia y límites de cuotas del plan gratuito.
-3. Implementar FCM Web, registro/baja de dispositivos, outbox y Edge Function de envío HTTP v1.
+3. Validar FCM Web en dispositivos reales: permiso, registro, recepción foreground/background, apertura de enlaces y baja del dispositivo.
 
 ## 5. PWA
 

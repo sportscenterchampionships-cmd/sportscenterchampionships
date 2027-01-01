@@ -8,7 +8,7 @@ Este archivo es la referencia principal para cualquier persona o IA que cambie l
 - La app usa Supabase: `src/environments/app.environment.ts` tiene `useMock: false` y solo la URL/clave publishable pública. Firebase Web conserva la inicialización local del usuario.
 - Supabase remoto tiene las migraciones 00–16: esquema relacional, RLS, perfiles/auth, Storage de avatares, comandos de equipos/competiciones/partidos, tarjetas públicas limitadas de equipos activos, búsqueda privada por código, baja de cuenta, ciclo de competición, bloqueo de scheduler, expulsión por incomparecencias, temporada siguiente atómica y control de escrituras obsoletas de partidos sin acceso al comando interno.
 - `provideData()` conecta los repositorios Supabase de Auth, perfiles, centros, equipos, competiciones, partidos y notificaciones. Edge Functions desplegadas: `team-commands`, `competition-commands`, `game-commands`, `notification-commands`, `delete-account` y `scheduled-tasks`.
-- Supabase Cron ejecuta `scheduled-tasks` cada cinco minutos; la función usa un secreto propio almacenado en Secrets/Vault y un lease en Postgres. Las notificaciones se guardan en Supabase; FCM aún no registra dispositivos ni envía push.
+- Supabase Cron ejecuta `scheduled-tasks` cada cinco minutos; la función usa un secreto propio almacenado en Secrets/Vault y un lease en Postgres. FCM registra tokens con RPC autenticadas, encola notificaciones con un trigger SQL y envía desde `scheduled-tasks`. La migración 17 y el envío HTTP v1 están desplegados; la recepción real aún requiere validación en navegador/dispositivo.
 - `README.md` resume funcionalidades y arquitectura vigentes. No contiene un esquema SQL; para tipos de dominio manda `src/app/models/app.interface.ts` y para acceso a datos manda `src/app/core/data/repositories.ts`.
 - El diseño es móvil primero; los listados y formularios deben seguir funcionando en escritorio.
 
@@ -84,7 +84,7 @@ Este archivo es la referencia principal para cualquier persona o IA que cambie l
 - `NotificationService.notify()` centraliza destinatarios y excluye actores/compañeros guest.
 - Recordatorios, aceptación automática y arranque de competiciones se ejecutan hoy desde `SchedulerService` cada 30 segundos mientras un navegador autenticado está abierto.
 - Ese scheduler **no garantiza ejecución en segundo plano**, consistencia entre dispositivos ni una sola ejecución. En producción, mover tareas a Supabase/Edge/cron y hacer las transiciones idempotentes.
-- Los pushes actuales son notificaciones locales del navegador; no hay suscripción Web Push ni envío remoto.
+- En modo mock los pushes son notificaciones locales. En Supabase, el navegador obtiene un token FCM y lo registra mediante RPC; la cola solo recibe notificaciones cuyo perfil tiene `push_enabled` y el envío remoto sale desde la Edge Function.
 
 ## Supabase activo y trabajo que falta
 
@@ -95,7 +95,7 @@ No hacer que componentes accedan directamente al cliente Supabase. Mantener serv
 - Las lecturas de equipos para búsqueda usan tarjetas limitadas solo de equipos activos públicos; la ficha privada del equipo exige pertenencia activa. Las competiciones privadas se consultan por código y devuelven ficha completa según la decisión del producto.
 - La operación de nueva temporada calcula ascensos/descensos desde la clasificación visible y envía el plan a una RPC que valida la escalera y ejecuta la creación de temporadas e inscripciones en una transacción.
 - Antes de dar por terminado el backend, validar con cuentas reales los flujos de Google/email, permisos RLS, creación/edición, inscripciones, todos los estados de partido, baja de cuenta y ciclos de competición. No afirmar que esos recorridos están cubiertos por pruebas automáticas.
-- FCM queda para la siguiente fase: dispositivos, preferencias, limpieza de tokens inválidos, outbox/reintentos e integración HTTP v1.
+- La integración FCM está implementada y desplegada: dispositivos, preferencias, limpieza de tokens inválidos, outbox/reintentos e integración HTTP v1. Validar permisos, foreground/background y apertura del enlace en dispositivos reales.
 
 ## Forma de trabajar y verificar
 

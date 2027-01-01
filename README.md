@@ -2,7 +2,7 @@
 
 Sportify es una aplicación web móvil primero para organizar equipos, competiciones y partidos. Permite crear o encontrar equipos y competiciones, gestionar inscripciones, seguir calendarios y clasificaciones, y completar el flujo de reserva y resultado de cada partido.
 
-> **Estado del proyecto:** la app usa Supabase para autenticación, Postgres, Storage y operaciones de negocio. Las migraciones 00–13 y las Edge Functions de equipos, competiciones, partidos, notificaciones, baja de cuenta y tareas programadas están desplegadas en el proyecto `xnhkyqflvfqjbmcbzzct`. Firebase está inicializado en el frontend, pero FCM (registro de dispositivos y envío push) queda para la siguiente fase.
+> **Estado del proyecto:** la app usa Supabase para autenticación, Postgres, Storage y operaciones de negocio. FCM Web está conectado: migración 17 aplicada, secreto de cuenta de servicio configurado y `scheduled-tasks` desplegada con el emisor HTTP v1.
 
 ## Funcionalidades actuales
 
@@ -43,7 +43,7 @@ Sportify es una aplicación web móvil primero para organizar equipos, competici
 
 - Dashboard con bienvenida, avisos y accesos a Inicio, Equipos, Competiciones, Partidos y Notificaciones.
 - La portada del dashboard muestra deportes del perfil y, si aún no se han definido, los deportes de los equipos activos.
-- Notificaciones dentro de la aplicación con lectura, borrado individual y borrado completo. Los registros se guardan en Supabase; el transporte push aún no está conectado.
+- Notificaciones dentro de la aplicación con lectura, borrado individual y borrado completo. Los registros se guardan en Supabase y los avisos push web se envían con FCM cuando el usuario los activa.
 - Supabase Cron invoca cada cinco minutos una Edge Function protegida para iniciar competiciones, resolver transiciones vencidas, enviar recordatorios, avanzar torneos, expulsar equipos por incomparecencias y cerrar ligas.
 
 ## Reglas de dominio importantes
@@ -63,7 +63,7 @@ La referencia completa de reglas, estados y precauciones de implementación para
 - Angular 21, TypeScript estricto, componentes standalone y Angular Router.
 - Bootstrap 5 y estilos propios; diseño móvil primero con adaptación a escritorio.
 - Supabase Auth, Postgres con RLS, Storage y repositorios para todos los contratos de la app. Las reglas críticas se repiten en RPC/Edge Functions; no se confía en los guards del cliente.
-- Firebase Web está configurado; el registro/rotación de tokens, outbox y envío con FCM HTTP v1 siguen pendientes.
+- Firebase Web, el registro/renovación y baja de tokens, la cola outbox y el envío con FCM HTTP v1 están implementados y desplegados. Falta validar la entrega real en dispositivos con una cuenta usuaria.
 
 Puntos principales del código:
 
@@ -103,11 +103,11 @@ La aplicación apunta al proyecto Supabase de desarrollo mediante la clave publi
 
 ## Backend y trabajo restante
 
-Supabase cubre Auth, Postgres, Storage, RLS, RPC, Edge Functions y tareas cron. La bandeja de notificaciones ya se persiste ahí. Antes de dar el backend por cerrado hay que validar los recorridos con cuentas reales (OAuth, confirmación de email, permisos y ciclos de competición). FCM queda intencionadamente para el paso siguiente.
+Supabase cubre Auth, Postgres, Storage, RLS, RPC, Edge Functions y tareas cron. La bandeja de notificaciones y la cola push se persisten ahí. Antes de dar el backend por cerrado hay que validar con cuentas reales OAuth, confirmación de email, permisos, ciclos de competición y recepción push.
 
 Mantener `src/app/models/app.interface.ts` y las reglas de dominio como referencia de comportamiento, repositorios como frontera entre servicios y persistencia, y RLS/RPC como seguridad efectiva. Las claves secretas de Supabase y Firebase nunca deben estar en el bundle Angular.
 
-La persistencia de notificaciones sigue en Supabase; FCM será el transporte push. Los tokens de dispositivo necesitan ciclo de registro/rotación/borrado y el envío debe salir de un entorno confiable. Las tareas automáticas ya se ejecutan en servidor y usan un lease para impedir ejecuciones concurrentes.
+La persistencia de notificaciones y la cola push están en Supabase. Los tokens se registran mediante RPC autenticadas; `scheduled-tasks` envía por FCM HTTP v1 y reintenta errores transitorios. La clave de cuenta de servicio solo vive como secreto de Edge Function y nunca debe entrar en Git ni en el bundle Angular.
 
 ## Verificación conocida
 

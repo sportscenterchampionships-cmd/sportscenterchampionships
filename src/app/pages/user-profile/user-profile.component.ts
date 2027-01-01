@@ -92,13 +92,17 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   async onPushToggle(): Promise<void> {
     this.pushHint.set(null);
     if (!this.form.push_enabled) return;
-    if (!(await this.push.requestPermission())) {
+    try {
+      if (await this.push.requestPermission()) return;
       this.form.push_enabled = false;
       this.pushHint.set(
         this.push.supported
           ? 'El navegador tiene bloqueadas las notificaciones. Actívalas en los ajustes del sitio y vuelve a intentarlo.'
           : 'Este navegador no admite notificaciones. En iPhone, instala primero la app en la pantalla de inicio.',
       );
+    } catch {
+      this.form.push_enabled = false;
+      this.pushHint.set('No se pudieron activar las notificaciones. Comprueba la conexión e inténtalo de nuevo.');
     }
   }
 
@@ -121,6 +125,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
         sports: this.sports,
         ...(avatar_url ? { avatar_url } : {}),
       });
+      if (!this.form.push_enabled) await this.push.disableCurrentDevice();
       this.avatarFile = null;
       if (this.onboarding) {
         const invite = await this.invites.consume();

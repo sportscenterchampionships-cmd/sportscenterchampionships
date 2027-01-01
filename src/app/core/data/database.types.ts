@@ -817,6 +817,8 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      register_push_device: { Args: { p_fcm_token: string; p_platform?: string }; Returns: string }
+      unregister_push_device: { Args: { p_fcm_token: string }; Returns: undefined }
       create_competition: { Args: { p_competition: Json }; Returns: string }
       create_games: { Args: { p_games: Json }; Returns: Json }
       create_team: { Args: { p_team: Json }; Returns: string }

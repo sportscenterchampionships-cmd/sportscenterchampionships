@@ -27,6 +27,7 @@ Deno.serve(async (request: Request) => {
       teams_expelled: await processNoShowExpulsions(db),
       tournaments_advanced: await advanceTournaments(db, now),
       competitions_finished: await finishCompetitions(db),
+      push: await deliverPushQueue(db, now),
     };
     return reply({ data: counters });
   } catch (error) {
@@ -37,6 +38,115 @@ Deno.serve(async (request: Request) => {
     if (error) console.error('[scheduled-tasks] failed to release lease', error);
   }
 });
+
+let cachedGoogleToken: { value: string; expiresAt: number } | null = null;
+
+async function deliverPushQueue(db: ReturnType<typeof createClient>, now: Date): Promise<{ configured: boolean; sent: number; failed: number }> {
+  if (!Deno.env.get('FIREBASE_SERVICE_ACCOUNT_B64')) return { configured: false, sent: 0, failed: 0 };
+  const { data: rows, error } = await db.from('push_delivery_queue')
+    .select('id,notification_id,attempts,notification:notifications(title,body,link,push),device:push_devices(id,fcm_token,enabled)')
+    .is('sent_at', null).lte('available_at', now.toISOString()).lt('attempts', 8).order('available_at').limit(100);
+  if (error) throw error;
+  let sent = 0;
+  let failed = 0;
+  for (const row of rows ?? []) {
+    const notification = Array.isArray(row.notification) ? row.notification[0] : row.notification;
+    const device = Array.isArray(row.device) ? row.device[0] : row.device;
+    if (!notification || !device?.enabled || !notification.push) {
+      const { error: updateError } = await db.from('push_delivery_queue').update({ sent_at: now.toISOString(), last_error: 'not_deliverable' }).eq('id', row.id);
+      if (updateError) throw updateError;
+      continue;
+    }
+    try {
+      const accessToken = await firebaseAccessToken();
+      const projectId = firebaseServiceAccount().project_id;
+      const response = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ message: {
+          token: device.fcm_token,
+          data: {
+            title: notification.title,
+            body: notification.body,
+            link: notification.link || '/dashboard',
+            notification_id: row.notification_id,
+          },
+          webpush: { headers: { Urgency: 'high' } },
+        } }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const code = body?.error?.details?.find?.((d: { errorCode?: string }) => d.errorCode)?.errorCode || body?.error?.status || `http_${response.status}`;
+        if (code === 'UNREGISTERED' || code === 'NOT_FOUND') {
+          await db.from('push_devices').update({ enabled: false }).eq('id', device.id);
+          const { error: terminalError } = await db.from('push_delivery_queue').update({ sent_at: now.toISOString(), attempts: row.attempts + 1, last_error: code }).eq('id', row.id);
+          if (terminalError) throw terminalError;
+        } else {
+          await retryPush(db, row.id, row.attempts, String(code), now);
+        }
+        failed++;
+        continue;
+      }
+      const { error: updateError } = await db.from('push_delivery_queue').update({ sent_at: now.toISOString(), attempts: row.attempts + 1, last_error: null }).eq('id', row.id);
+      if (updateError) throw updateError;
+      sent++;
+    } catch (error) {
+      await retryPush(db, row.id, row.attempts, error instanceof Error ? error.message.slice(0, 120) : 'send_failed', now);
+      failed++;
+    }
+  }
+  return { configured: true, sent, failed };
+}
+
+async function retryPush(db: ReturnType<typeof createClient>, id: string, attempts: number, code: string, now: Date): Promise<void> {
+  const nextAttempts = attempts + 1;
+  const terminal = nextAttempts >= 8;
+  const delaySeconds = Math.min(60 * 60, 30 * 2 ** Math.min(nextAttempts, 7));
+  const { error } = await db.from('push_delivery_queue').update({
+    attempts: nextAttempts,
+    available_at: new Date(now.getTime() + delaySeconds * 1000).toISOString(),
+    last_error: code.slice(0, 160),
+    ...(terminal ? { sent_at: now.toISOString() } : {}),
+  }).eq('id', id);
+  if (error) throw error;
+}
+
+function firebaseServiceAccount(): { project_id: string; client_email: string; private_key: string; token_uri?: string } {
+  const encoded = Deno.env.get('FIREBASE_SERVICE_ACCOUNT_B64');
+  if (!encoded) throw new Error('firebase_not_configured');
+  const parsed = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0))));
+  if (!parsed.project_id || !parsed.client_email || !parsed.private_key) throw new Error('firebase_service_account_invalid');
+  return parsed;
+}
+
+async function firebaseAccessToken(): Promise<string> {
+  if (cachedGoogleToken && cachedGoogleToken.expiresAt > Date.now() + 60_000) return cachedGoogleToken.value;
+  const account = firebaseServiceAccount();
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const encode = (value: string) => btoa(value).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  const unsigned = `${encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${encode(JSON.stringify({
+    iss: account.client_email,
+    scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: account.token_uri || 'https://oauth2.googleapis.com/token',
+    iat: nowSeconds,
+    exp: nowSeconds + 3600,
+  }))}`;
+  const pem = account.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '');
+  const keyBytes = Uint8Array.from(atob(pem), (char) => char.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', keyBytes, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const signature = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned)));
+  const assertion = `${unsigned}.${btoa(String.fromCharCode(...signature)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')}`;
+  const tokenUrl = account.token_uri || 'https://oauth2.googleapis.com/token';
+  const response = await fetch(tokenUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload.access_token) throw new Error(`google_oauth_${response.status}`);
+  cachedGoogleToken = { value: payload.access_token, expiresAt: Date.now() + Number(payload.expires_in || 3600) * 1000 };
+  return cachedGoogleToken.value;
+}
 
 async function notify(db: ReturnType<typeof createClient>, ids: string[], type: NotificationType, params: NotifParams, link: string): Promise<void> {
   const unique = [...new Set(ids.filter(Boolean))];

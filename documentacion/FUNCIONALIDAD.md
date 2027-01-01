@@ -2,7 +2,7 @@
 
 Documento de referencia de la funcionalidad del frontend. La implementación está en `src/app/core/logic`, `src/app/services` y los componentes; ante una discrepancia, hay que comprobar esos archivos y actualizar este documento.
 
-> **Estado:** la app está conectada a Supabase (`environment.useMock = false`) para Auth, datos, Storage, operaciones de dominio y tareas periódicas. Las notificaciones in-app se persisten en Supabase. Firebase Web está configurado, pero FCM todavía no registra dispositivos ni envía push. Ver `GUIA_TECNICA.md`.
+> **Estado:** la app está conectada a Supabase (`environment.useMock = false`) para Auth, datos, Storage, operaciones de dominio y tareas periódicas. Las notificaciones in-app se persisten en Supabase. FCM Web registra dispositivos y envía push mediante `scheduled-tasks`; falta validar la recepción en dispositivos reales. Ver `GUIA_TECNICA.md`.
 > El apartado 17 enumera lo pendiente de implementar y de validar manualmente.
 
 ---
@@ -25,7 +25,7 @@ Documento de referencia de la funcionalidad del frontend. La implementación est
 | **Reserva** | Datos de la pista (club, pista, día y hora) que reserva el **local** o el **organizador**, según la competición, y que se registran en la app. |
 | **Fechas sin juego** | Periodos (Navidad, agosto...) en los que la competición no se disputa. |
 | **Aplazamiento** | Mover un partido a otra semana (lesión, falta de coincidencia de horarios), con un límite de un mes. |
-| **Notificación** | Aviso guardado en la bandeja de la app en Supabase. El push remoto con FCM está pendiente. |
+| **Notificación** | Aviso guardado en la bandeja de la app en Supabase; si el usuario activó push, se envía al dispositivo mediante FCM. |
 
 ---
 
@@ -603,7 +603,7 @@ Cada aviso se envía **una sola vez** por partido (queda anotado en el propio pa
 
 ## 15. Instalar la app y recibir avisos (PWA)
 
-La app se puede instalar como PWA. **Las notificaciones push remotas aún no están implementadas**: el mock solo muestra avisos locales mientras la app está abierta. La futura integración acordada es Firebase Cloud Messaging (FCM); no confundirla con la suscripción Web Push con VAPID descrita en documentación previa.
+La app se puede instalar como PWA. En modo Supabase, el usuario puede activar push web con Firebase Cloud Messaging (FCM); en modo mock se muestran avisos locales mientras la app está abierta. El service worker FCM usa la clave pública VAPID y un ámbito separado del service worker PWA de Angular.
 - **Pantalla de inicio (`/`):** sección «Instala la app para recibir avisos» con explicación, pestañas **iPhone / Android**, los pasos numerados con **ilustraciones** y cómo permitir las notificaciones.
   - iPhone: abrir en Safari → Compartir → «Añadir a pantalla de inicio» → abrir desde el icono → perfil → activar avisos → «Permitir» (y, si no apareció, Ajustes → Notificaciones).
   - Android: abrir en Chrome → menú ⋮ → «Instalar aplicación» → abrir desde el icono → perfil → activar avisos → «Permitir» (y, si se bloquearon, Ajustes → Aplicaciones → Notificaciones).
@@ -624,10 +624,14 @@ La app se puede instalar como PWA. **Las notificaciones push remotas aún no est
 
 **Disponible en Supabase:** Auth por contraseña/Google y recuperación de contraseña, perfiles y avatares, centros, equipos, competiciones, inscripciones, partidos, notificaciones in-app, procesos programados, expulsiones por incomparecencias y creación transaccional de temporadas enlazadas.
 
-**[Pendiente] — siguiente fase (Firebase):**
-- Registrar, renovar y revocar tokens FCM por dispositivo.
-- Enviar push remotos desde el servidor mediante FCM HTTP v1, con outbox, reintentos e idempotencia.
-- Comprobar la convivencia del service worker FCM con la PWA y navegación al tocar un push.
+**[Implementado] — FCM Web:**
+- Registrar y revocar tokens por dispositivo mediante RPC autenticadas; la preferencia del perfil controla la encolación.
+- Enviar desde `scheduled-tasks` mediante FCM HTTP v1. La cola conserva reintentos y desactiva tokens que FCM marca como inválidos.
+- El service worker FCM opera en un ámbito separado, procesa mensajes en segundo plano y abre la ruta del aviso.
+
+**[Pendiente] — validar push con dispositivos reales:**
+- Probar alta, recepción con app abierta/en segundo plano, navegación desde el aviso y desactivación del dispositivo en navegadores compatibles.
+- Confirmar comportamiento en iOS con la PWA instalada y revisar logs si Firebase rechaza un envío.
 
 **[Pendiente] — validar antes de dar backend por cerrado:**
 - Recorrer con cuentas reales Google/email, permisos RLS, inscripción y ciclo completo de partido/competición; el typecheck no valida autorización en producción.
