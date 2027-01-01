@@ -37,7 +37,10 @@ export function checkEligibility(i: EligibilityInput): Eligibility {
       `El nivel del equipo (${levelLabel(team.sport, team.level)}) no encaja: la competición admite ${levelRangeText(c.sport, c.level, c.level_tolerance)}.`,
     );
   }
-  if (team.gender !== c.gender) reasons.push(`La categoría es ${GENDER_LABEL[c.gender].toLowerCase()}.`);
+  // Una competición mixta es abierta a equipos mixtos, masculinos y femeninos.
+  if (c.gender !== 'mixed' && team.gender !== c.gender) {
+    reasons.push(`La categoría es ${GENDER_LABEL[c.gender].toLowerCase()}.`);
+  }
   if (team.zone !== c.zone) reasons.push(`La zona de la competición es ${ZONE_LABEL[c.zone]}.`);
 
   const min = MIN_PLAYERS[team.sport];

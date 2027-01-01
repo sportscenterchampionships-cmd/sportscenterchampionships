@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { FooterComponent } from '../../components/footer/footer.component';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { SPORT_IMAGE, SPORT_LABEL } from '../../core/domain/constants';
 import { CompetitionSummary, TeamSummary } from '../../models/app.interface';
 import { AuthService } from '../../services/auth/auth.service';
 import { toMessage } from '../../services/core/errors';
@@ -10,14 +10,13 @@ import { InviteService } from '../../services/invite/invite.service';
 import { NotificationService } from '../../services/notification/notification.service';
 import { TeamService } from '../../services/team/team.service';
 import { MyCompetitionsComponent } from '../components/my-competitions/my-competitions.component';
-import { MyGamesComponent } from '../components/my-games/my-games.component';
 import { MyTeamsComponent } from '../components/my-teams/my-teams.component';
 import { PendingActionsComponent } from '../components/pending-actions/pending-actions.component';
 
 @Component({
   selector: 'app-user-dashboard',
   standalone: true,
-  imports: [RouterLink, FooterComponent, MyGamesComponent, MyTeamsComponent, MyCompetitionsComponent, PendingActionsComponent],
+  imports: [RouterLink, MyTeamsComponent, MyCompetitionsComponent, PendingActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-dashboard.component.html',
   styleUrls: ['./user-dashboard.component.css'],
@@ -26,20 +25,31 @@ export class UserDashboardComponent implements OnInit {
   protected auth = inject(AuthService);
   protected notifs = inject(NotificationService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private dashboard = inject(DashboardService);
   private teamsApi = inject(TeamService);
   private competitionsApi = inject(CompetitionService);
   private invites = inject(InviteService);
 
-  readonly data = signal<DashboardData>({ pending: [], upcoming: [], recent: [] });
   readonly teams = signal<TeamSummary[]>([]);
+  readonly homeSports = computed(() => {
+    const keys = [...new Set(this.teams().map((team) => team.sport))];
+    return keys.map((key) => ({ key, label: SPORT_LABEL[key], image: SPORT_IMAGE[key] }));
+  });
+  readonly homeSportDescription = computed(() => {
+    const sports = this.homeSports();
+    return sports.length ? `Deportes que practicas: ${sports.map((sport) => sport.label).join(', ')}` : 'Sportify, tu espacio deportivo';
+  });
   readonly competitions = signal<CompetitionSummary[]>([]);
+  readonly data = signal<DashboardData>({ pending: [], upcoming: [], recent: [] });
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  readonly view = signal(this.route.snapshot.queryParamMap.get('view') ?? 'home');
 
   private seen = -1;
 
   constructor() {
+    this.route.queryParamMap.subscribe((params) => this.view.set(params.get('view') ?? 'home'));
     // si llegan avisos nuevos (reservas, resultados...), se refresca el panel
     effect(() => {
       const n = this.notifs.items().length;

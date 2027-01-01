@@ -4,6 +4,8 @@
   background: var(--bg-app);
 }
 
+.team-card { border: 1px solid var(--border-subtle); border-radius: 22px; box-shadow: 0 16px 40px rgba(24,32,44,.08); }
+
 .page-top-bar {
   display: flex;
   align-items: center;
@@ -15,9 +17,9 @@
 }
 
 .team-header {
-  background: var(--brand-primary);
+  background: linear-gradient(135deg, #17243b, #274a78);
   color: #ffffff;
-  padding: 1.1rem 1.25rem;
+  padding: 1.3rem 1.35rem;
 }
 
 .team-header p {
@@ -26,7 +28,11 @@
 }
 
 .form-section {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.35rem;
+  padding: 1rem;
+  border: 1px solid #edf0f5;
+  border-radius: 16px;
+  background: #fff;
 }
 
 .form-section:last-of-type {

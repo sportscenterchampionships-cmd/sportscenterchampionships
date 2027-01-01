@@ -42,7 +42,7 @@ export class InstallGuideComponent {
     { title: 'Abre el menú ⋮ y elige «Instalar aplicación»', text: 'En algunos móviles pone «Añadir a pantalla de inicio». Es el mismo paso.', image: 'assets/images/install/android-1-menu.svg', alt: 'Menú de Chrome' },
     { title: 'Confirma «Instalar»', text: 'Aparecerá el icono de la app en tu pantalla de inicio y en el cajón de aplicaciones.', image: 'assets/images/install/android-2-install.svg', alt: 'Instalar la aplicación' },
     { title: 'Abre la app desde su icono', text: 'Así se abre a pantalla completa, como cualquier otra app.' },
-    { title: 'Permite las notificaciones', text: 'Entra en tu perfil, activa «Avisos en el móvil» y pulsa «Permitir». Si las bloqueaste: Ajustes del móvil → Aplicaciones → Sports Championships → Notificaciones.', image: 'assets/images/install/allow-notifications.svg', alt: 'Permitir notificaciones' },
+    { title: 'Permite las notificaciones', text: 'Entra en tu perfil, activa «Avisos en el móvil» y pulsa «Permitir». Si las bloqueaste: Ajustes del móvil → Aplicaciones → Sportify → Notificaciones.', image: 'assets/images/install/allow-notifications.svg', alt: 'Permitir notificaciones' },
   ];
 
   get steps(): Step[] {

@@ -4,7 +4,7 @@
       <app-back-button ariaLabel="Volver" [iconOnly]="true"></app-back-button>
       <div>
         <h1 class="h4 fw-bold m-0">Mis partidos</h1>
-        <small class="text-muted">Próximos, pendientes y resultados</small>
+        <small class="text-muted">Partidos de tus equipos</small>
       </div>
     </header>
 
@@ -15,27 +15,20 @@
         }
 
         <div class="panel">
-          <div class="tabs-bar mb-2" role="tablist">
-            <button type="button" class="tab-btn" [class.active]="group() === ''" (click)="group.set('')">Todos</button>
-            <button type="button" class="tab-btn" [class.active]="group() === 'todo'" (click)="group.set('todo')">Por gestionar</button>
-            <button type="button" class="tab-btn" [class.active]="group() === 'upcoming'" (click)="group.set('upcoming')">Próximos</button>
-            <button type="button" class="tab-btn" [class.active]="group() === 'played'" (click)="group.set('played')">Jugados</button>
-            <button type="button" class="tab-btn" [class.active]="group() === 'rest'" (click)="group.set('rest')">Descansos</button>
-          </div>
-          <div class="row g-2">
-            <div class="col-12 col-md-5">
-              <input class="form-control" type="search" placeholder="Equipo o competición" [ngModel]="text()" (ngModelChange)="text.set($event)" name="text" aria-label="Buscar" />
-            </div>
-            <div class="col-6 col-md-3">
-              <select class="form-select" [ngModel]="sport()" (ngModelChange)="sport.set($event)" name="sport" aria-label="Deporte">
-                <option value="">Todos los deportes</option>
-                @for (s of sports; track s.key) {
-                  <option [value]="s.key">{{ s.name }}</option>
-                }
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold text-muted" for="gameStatus">Estado del partido</label>
+              <select id="gameStatus" class="form-select" [ngModel]="status()" (ngModelChange)="status.set($event)" name="status">
+                <option value="">Todos los estados</option>
+                @for (s of statuses; track s.value) { <option [value]="s.value">{{ s.label }}</option> }
               </select>
             </div>
-            <div class="col-6 col-md-4">
-              <input class="form-control" type="search" placeholder="Club" [ngModel]="club()" (ngModelChange)="club.set($event)" name="club" aria-label="Club" />
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold text-muted" for="gameTeam">Mi equipo</label>
+              <select id="gameTeam" class="form-select" [ngModel]="teamId()" (ngModelChange)="teamId.set($event)" name="team">
+                <option value="">Todos mis equipos</option>
+                @for (team of teams(); track team.id) { <option [value]="team.id">{{ team.name }}</option> }
+              </select>
             </div>
           </div>
         </div>
@@ -58,7 +51,7 @@
               <span class="badge-status" [class]="badge(v.game.status)">{{ statusLabel[v.game.status] }}</span>
             </a>
           } @empty {
-            <p class="empty-state mb-0">{{ loading() ? 'Cargando...' : 'No hay partidos con esos filtros.' }}</p>
+            <p class="empty-state mb-0">{{ loading() ? 'Cargando tus partidos...' : all().length ? 'No hay partidos con esos filtros.' : 'Todavía no tienes partidos con tus equipos.' }}</p>
           }
         </div>
       </div>

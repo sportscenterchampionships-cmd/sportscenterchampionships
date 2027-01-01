@@ -2,16 +2,13 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
-import { ACTIVE_SPORTS, SPORT_LABEL } from '../../core/domain/constants';
 import { parseLocal } from '../../core/logic/dates';
 import { fmtDate, fmtDateTime } from '../../core/logic/format';
 import { ACTION_LABEL, primaryAction, STATUS_LABEL, statusBadgeClass } from '../../core/logic/game-flow';
 import { formatResult } from '../../core/logic/result';
-import { GameView, SportKey } from '../../models/app.interface';
+import { GameStatus, GameView } from '../../models/app.interface';
 import { toMessage } from '../../services/core/errors';
 import { GameService } from '../../services/game/game.service';
-
-type Group = '' | 'todo' | 'upcoming' | 'played' | 'rest';
 
 @Component({
   selector: 'app-games-list',
@@ -24,9 +21,8 @@ type Group = '' | 'todo' | 'upcoming' | 'played' | 'rest';
 export class GamesListComponent implements OnInit {
   private api = inject(GameService);
 
-  readonly sports = ACTIVE_SPORTS;
-  readonly sportLabel = SPORT_LABEL;
   readonly statusLabel = STATUS_LABEL;
+  readonly statuses = Object.entries(STATUS_LABEL).map(([value, label]) => ({ value: value as GameStatus, label }));
   readonly badge = statusBadgeClass;
   readonly dateTime = fmtDateTime;
   readonly date = fmtDate;
@@ -38,32 +34,27 @@ export class GamesListComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly loading = signal(true);
 
-  // filtros (señales para que el listado se recalcule solo)
-  readonly text = signal('');
-  readonly sport = signal<SportKey | ''>('');
-  readonly group = signal<Group>('');
-  readonly club = signal('');
+  readonly status = signal<GameStatus | ''>('');
+  readonly teamId = signal('');
+
+  readonly teams = computed(() => {
+    const names = new Map<string, string>();
+    for (const game of this.all()) {
+      if (!game.my_team_id) continue;
+      const team = game.home.id === game.my_team_id ? game.home : game.away;
+      names.set(team.id, team.name);
+    }
+    return [...names].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+  });
 
   readonly filtered = computed(() => {
-    const q = this.text().trim().toLowerCase();
-    const club = this.club().trim().toLowerCase();
-    const group = this.group();
-    const sport = this.sport();
+    const status = this.status();
+    const teamId = this.teamId();
 
-    const list = this.all().filter((v) => {
-      const s = v.game.status;
-      if (sport && v.sport !== sport) return false;
-      if (q && !`${v.home.name} ${v.away.name} ${v.competition_name}`.toLowerCase().includes(q)) return false;
-      if (club && !(v.location ?? '').toLowerCase().includes(club)) return false;
-      if (group === 'todo') return v.actions.some((a) => ['propose_booking', 'accept_booking', 'report_result', 'confirm_result'].includes(a)) && v.my_team_id !== null;
-      if (group === 'upcoming') return ['scheduled', 'booking_proposed', 'booked'].includes(s);
-      if (group === 'played') return s === 'finished' || s === 'walkover';
-      if (group === 'rest') return s === 'rest';
-      return true;
-    });
+    const list = this.all().filter((v) => !!v.my_team_id && (!status || v.game.status === status) && (!teamId || v.my_team_id === teamId));
 
     const when = (v: GameView) => (v.starts_at ? parseLocal(v.starts_at) : parseLocal(v.game.week_start)).getTime();
-    const played = group === 'played';
+    const played = status === 'finished' || status === 'walkover';
     return list.sort((a, b) => (played ? when(b) - when(a) : when(a) - when(b)));
   });
 

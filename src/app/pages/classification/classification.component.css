@@ -70,3 +70,71 @@
 .form-dots i.f-D {
   background: #f59e0b;
 }
+
+@media (max-width: 575.98px) {
+  .table-scroll { overflow: visible; }
+  .standings,
+  .standings tbody { display: block; width: 100%; }
+  .standings thead { display: none; }
+  .standings tbody { display: grid; gap: .65rem; }
+  .standings tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .3rem;
+    padding: .65rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
+  }
+  .standings th,
+  .standings td {
+    min-width: 0;
+    padding: .35rem .2rem;
+    border: 0;
+    white-space: normal;
+  }
+  .standings td.pos {
+    grid-column: 1;
+    grid-row: 1;
+    width: auto;
+    align-self: center;
+    justify-self: start;
+    color: var(--brand-accent);
+    font-size: 1rem;
+  }
+  .standings td.team {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    min-width: 0;
+    gap: .4rem;
+    font-size: .82rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .standings td.team .avatar-sm { width: 30px; height: 30px; flex: 0 0 auto; }
+  .standings td.team > span { min-width: 0; }
+  .standings td[data-label] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .12rem;
+    background: var(--bg-subtle);
+    border-radius: 9px;
+    font-size: .8rem;
+    font-weight: 700;
+  }
+  .standings td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-muted);
+    font-size: .58rem;
+    font-weight: 650;
+    line-height: 1.1;
+    text-transform: uppercase;
+    letter-spacing: .025em;
+  }
+  .standings td.pts { color: var(--brand-accent); background: #edf4ff; }
+  .standings .form-dots { gap: 2px; }
+  .standings .form-dots i { width: 7px; height: 7px; }
+}

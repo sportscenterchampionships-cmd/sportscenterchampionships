@@ -5,6 +5,8 @@
   z-index: 3;
 }
 
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; }
+
 
 /* Botones login / signup */
 .btn-outline-light {

@@ -26,7 +26,7 @@
               <div class="chips">
                 <span class="chip chip-light">{{ status[d.competition.status] }}</span>
                 <span class="chip chip-light">{{ type[d.competition.type] }} · {{ sport[d.competition.sport] }}</span>
-                <span class="chip chip-light">{{ gender[d.competition.gender] }}</span>
+                <span class="chip chip-light">{{ d.competition.gender === 'mixed' ? 'Mixta · todas las categorías' : gender[d.competition.gender] }}</span>
                 <span class="chip chip-light">Nivel {{ levelLabel(d.competition.sport, d.competition.level) }}</span>
                 @if (d.competition.access === 'private') {
                   <span class="chip chip-light">🔒 Privada</span>
@@ -188,7 +188,7 @@
           }
 
           <!-- PESTAÑAS -->
-          <div class="tabs-bar" role="tablist">
+          <div class="tabs-bar competition-tabs" role="tablist" aria-label="Secciones de la competición">
             @for (t of tabs; track t.key) {
               <button type="button" class="tab-btn" role="tab" [class.active]="tab() === t.key" [attr.aria-selected]="tab() === t.key" (click)="setTab(t.key)">{{ t.label }}</button>
             }

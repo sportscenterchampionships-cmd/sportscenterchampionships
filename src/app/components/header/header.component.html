@@ -1,28 +1,32 @@
 <!-- HEADER / NAVBAR -->
 <nav class="navbar navbar-expand-lg navbar-dark fixed-top main-navbar">
   <div class="container-fluid d-flex align-items-center">
-    <a class="navbar-brand fw-bold" [routerLink]="auth.isLoggedIn() ? '/dashboard' : '/'">Sports Championships</a>
-
     <div class="flex-grow-1"></div>
 
     @if (auth.isLoggedIn()) {
-      <div class="d-flex align-items-center gap-2">
-        <a class="btn btn-outline-light btn-sm rounded-pill fw-bold d-inline-flex align-items-center gap-2" routerLink="/notifications" [attr.aria-label]="'Avisos: ' + notifs.unread() + ' sin leer'">
-          Avisos
-          @if (notifs.unread() > 0) {
-            <span class="notif-badge">{{ notifs.unread() > 9 ? '9+' : notifs.unread() }}</span>
-          }
-        </a>
-        <button class="btn btn-light btn-sm rounded-pill fw-bold d-none d-sm-inline-block" type="button" (click)="logout()">Salir</button>
-        <a routerLink="/user-profile" aria-label="Mi perfil">
-          <img [src]="auth.avatar()" alt="Mi perfil" class="user-avatar" />
-        </a>
-      </div>
-    } @else {
-      <div class="d-flex align-items-center gap-2">
-        <a class="btn btn-outline-light btn-sm rounded-pill fw-bold" routerLink="/register">Crear cuenta</a>
-        <a class="btn btn-light btn-sm rounded-pill fw-bold" routerLink="/login">Entrar</a>
-      </div>
+    <div class="d-flex align-items-center gap-2">
+      <a
+        class="btn btn-outline-light btn-sm rounded-pill fw-bold d-inline-flex align-items-center gap-2"
+        routerLink="/notifications"
+        [attr.aria-label]="'Avisos: ' + notifs.unread() + ' sin leer'"
+      >
+        Avisos @if (notifs.unread() > 0) {
+        <span class="notif-badge">{{
+          notifs.unread() > 9 ? "9+" : notifs.unread()
+        }}</span>
+        }
+      </a>
+      <button
+        class="btn btn-light btn-sm rounded-pill fw-bold d-none d-sm-inline-block"
+        type="button"
+        (click)="logout()"
+      >
+        Salir
+      </button>
+      <a routerLink="/user-profile" aria-label="Mi perfil">
+        <img [src]="auth.avatar()" alt="Mi perfil" class="user-avatar" />
+      </a>
+    </div>
     }
   </div>
 </nav>

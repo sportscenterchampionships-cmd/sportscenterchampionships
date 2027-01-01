@@ -58,15 +58,15 @@
                   }
                 </span>
               </td>
-              <td>{{ r.played }}</td>
-              <td>{{ r.won }}</td>
+              <td data-label="Jugados">{{ r.played }}</td>
+              <td data-label="Ganados">{{ r.won }}</td>
               @if (competition()?.allow_draws) {
-                <td>{{ r.drawn }}</td>
+                <td data-label="Empatados">{{ r.drawn }}</td>
               }
-              <td>{{ r.lost }}</td>
-              <td>{{ r.sets_for }}/{{ r.sets_against }}</td>
-              <td>{{ r.games_for }}/{{ r.games_against }}</td>
-              <td class="pts">{{ r.points }}</td>
+              <td data-label="Perdidos">{{ r.lost }}</td>
+              <td data-label="Sets">{{ r.sets_for }}/{{ r.sets_against }}</td>
+              <td data-label="Juegos">{{ r.games_for }}/{{ r.games_against }}</td>
+              <td class="pts" data-label="Puntos">{{ r.points }}</td>
             </tr>
           }
         </tbody>

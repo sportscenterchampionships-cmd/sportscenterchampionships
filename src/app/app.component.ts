@@ -1,6 +1,7 @@
 import { Component, effect, inject, untracked } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { UpdateBannerComponent } from './components/update-banner/update-banner.component';
+import { FooterComponent } from './components/footer/footer.component';
 import { AuthService } from './services/auth/auth.service';
 import { InviteService } from './services/invite/invite.service';
 import { NotificationService } from './services/notification/notification.service';
@@ -10,7 +11,7 @@ import { UpdateService } from './services/update/update.service';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, UpdateBannerComponent],
+  imports: [RouterOutlet, UpdateBannerComponent, FooterComponent],
   templateUrl: './app.component.html',
 })
 export class AppComponent {
