@@ -33,6 +33,7 @@
 }
 .app-nav a.active { color: #1d5bc4; background: #edf4ff; }
 .nav-icon { display: grid; place-items: center; width: 25px; height: 24px; font-size: 1.15rem; line-height: 1; }
+.nav-icon svg { display:block; width:21px; height:21px; }
 .app-nav a.active .nav-icon { color: var(--brand-accent); }
 .nav-badge {
   position: absolute;

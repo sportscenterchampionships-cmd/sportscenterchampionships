@@ -48,6 +48,10 @@
   display: block;
 }
 
+@media (min-width:768px) {
+  .image-wrap { height:auto; aspect-ratio:16 / 9; }
+}
+
 .competition-overlay {
   position: absolute;
   inset: 0;

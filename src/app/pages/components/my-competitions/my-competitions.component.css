@@ -26,6 +26,7 @@
 .my-competition-scroll { display:grid; grid-template-columns:minmax(0,1fr); gap:.85rem; }
 .my-competition-scroll app-competition-card { display:block; width:100%; max-width:none; }
 @media (min-width:768px) {
+  .my-competition-scroll { grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:1rem; }
   .action-row { gap:1rem; }
   .action-card { min-height:84px; padding:.8rem 1rem; grid-template-columns:2.4rem minmax(0,1fr) 1.1rem; }
   .button-icon { width:30px; height:30px; }
