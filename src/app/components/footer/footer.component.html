@@ -1,18 +1,9 @@
-<footer class="app-footer">
-    <div class="footer-container">
-      <div class="footer-brand">
-        <h3>Sports Championships</h3>
-        <p>Organiza, compite y disfruta de tu deporte favorito</p>
-      </div>
-  
-      <div class="footer-links">
-        <a href="#">Aviso legal</a>
-        <a href="#">Privacidad</a>
-      </div>
-    </div>
-  
-    <div class="footer-bottom">
-      © 2025 Sports Center Championships · Todos los derechos reservados
-    </div>
-  </footer>
-  
+@if (auth.userId()) {
+  <nav class="app-nav" aria-label="Navegación principal">
+    <a routerLink="/dashboard" [queryParams]="{view: null}" [class.active]="isActive('/dashboard') || isActive('/')" aria-label="Inicio"><span class="nav-icon">⌂</span><span>Inicio</span></a>
+    <a routerLink="/notifications" routerLinkActive="active" aria-label="Notificaciones"><span class="nav-icon">🔔</span><span>Avisos</span>@if (notifs.unread() > 0) { <b class="nav-badge">{{ notifs.unread() > 9 ? '9+' : notifs.unread() }}</b> }</a>
+    <a routerLink="/games" [class.active]="isPathActive('/games')" aria-label="Partidos"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-42 12 12)"><ellipse cx="12" cy="8" rx="4.8" ry="6"/><circle cx="10" cy="5.8" r=".45"/><circle cx="14" cy="5.8" r=".45"/><circle cx="10" cy="9.3" r=".45"/><circle cx="14" cy="9.3" r=".45"/><circle cx="12" cy="7.55" r=".45"/><path d="M12 14v6.7M10.2 20.7h3.6"/></g></svg></span><span>Partidos</span></a>
+    <a routerLink="/dashboard" [queryParams]="{view: 'competitions'}" [class.active]="isActive('/dashboard?view=competitions')" aria-label="Competiciones"><span class="nav-icon">♜</span><span>Competiciones</span></a>
+    <a routerLink="/dashboard" [queryParams]="{view: 'teams'}" [class.active]="isActive('/dashboard?view=teams')" aria-label="Equipos"><span class="nav-icon">♟</span><span>Equipos</span></a>
+  </nav>
+}

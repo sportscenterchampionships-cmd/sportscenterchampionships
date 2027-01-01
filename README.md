@@ -1,425 +1,114 @@
-# SportsCenter
-ng build -c production
-git add .
-git commit -m ""
-git push origin main --force
-
-# Definición
-TABLA LEVEL:
-he pensado que el nivel debe ser por deporte. Así, tendre una tabla que sea id_level, sport_id, level_name. 
-
-# DATA BASE
--- =========================
--- ENUMS
--- =========================
-
-CREATE TYPE gender_enum AS ENUM ('male', 'female', 'mixed');
-
-CREATE TYPE game_status_enum AS ENUM ('scheduled', 'pending', 'completed');
-
-CREATE TYPE notification_type_enum AS ENUM ('info', 'success', 'warning', 'error');
-
-CREATE TYPE competition_status_enum AS ENUM ('en_espera', 'iniciada', 'finalizada');
-
--- =========================
--- SPORTS
--- =========================
-
-CREATE TABLE sports (
-  key TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  image TEXT,
-  color TEXT,
-  active BOOLEAN NOT NULL DEFAULT true
-);
-
--- =========================
--- SPORT CENTERS
--- =========================
-
-CREATE TABLE sport_centers (
-  id BIGSERIAL PRIMARY KEY,
-  name TEXT NOT NULL,
-  google_maps_url TEXT,
-  address TEXT,
-  city TEXT,
-  phone TEXT,
-  website TEXT
-);
-
-CREATE TABLE sport_center_zones (
-  id BIGSERIAL PRIMARY KEY,
-  sport_center_id BIGINT NOT NULL REFERENCES sport_centers(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  type TEXT
-);
-
--- =========================
--- COMPETITIONS
--- =========================
-
-CREATE TABLE competitions (
-  id BIGSERIAL PRIMARY KEY,
-  sport_id TEXT REFERENCES sports(key),
-  name TEXT NOT NULL,
-  image TEXT,
-  type INTEGER,
-  level INTEGER,
-  min_teams INTEGER,
-  max_teams INTEGER,
-  min_players_per_team INTEGER,
-  max_players_per_team INTEGER,
-  start_date DATE,
-  end_date DATE,
-  location BIGINT REFERENCES sport_centers(id),
-  timezone TEXT,
-  organizer_name TEXT,
-  organizer_email TEXT,
-  organizer_phone TEXT,
-  is_open BOOLEAN NOT NULL DEFAULT false,
-  status competition_status_enum NOT NULL,
-  back_to_back BOOLEAN,
-  allow_draws BOOLEAN NOT NULL DEFAULT false,
-  points_win INTEGER NOT NULL DEFAULT 3,
-  points_draw INTEGER NOT NULL DEFAULT 1,
-  points_loss INTEGER NOT NULL DEFAULT 0,
-  fee_amount NUMERIC,
-  fee_currency TEXT,
-  description TEXT,
-  rules_url TEXT,
-  prizes TEXT,
-  banner_url TEXT,
-  is_public BOOLEAN NOT NULL DEFAULT true,
-  is_private BOOLEAN DEFAULT false,
-  access_code TEXT
-);
-
--- =========================
--- TEAMS
--- =========================
-
-CREATE TABLE teams (
-  id BIGSERIAL PRIMARY KEY,
-  name TEXT NOT NULL,
-  sport_id TEXT NOT NULL REFERENCES sports(key),
-  image TEXT,
-  gender gender_enum,
-  active BOOLEAN NOT NULL DEFAULT true,
-  captain_name TEXT,
-  captain_phone TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  created_by UUID REFERENCES auth.users(id),
-  updated_by UUID REFERENCES auth.users(id)
-);
-
--- =========================
--- PLAYERS (PROFILE)
--- =========================
-
-CREATE TABLE players (
-  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  email TEXT NOT NULL,
-  phone TEXT,
-  language TEXT DEFAULT 'es',
-  avatar_url TEXT,
-  zone TEXT,
-  city TEXT,
-  position TEXT,
-  birthdate DATE,
-  gender TEXT,
-  notifications BOOLEAN DEFAULT true,
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-
--- =========================
--- TEAM PLAYERS (N:M)
--- =========================
-
-CREATE TABLE team_players (
-  team_id BIGINT REFERENCES teams(id) ON DELETE CASCADE,
-  player_id UUID REFERENCES players(id) ON DELETE CASCADE,
-  joined_at TIMESTAMPTZ DEFAULT now(),
-  PRIMARY KEY (team_id, player_id)
-);
-
--- =========================
--- GAMES
--- =========================
-
-CREATE TABLE games (
-  id BIGSERIAL PRIMARY KEY,
-  competition_id BIGINT REFERENCES competitions(id) ON DELETE SET NULL,
-  team1_id BIGINT REFERENCES teams(id) ON DELETE SET NULL,
-  team2_id BIGINT REFERENCES teams(id) ON DELETE SET NULL,
-  winner_team_id BIGINT REFERENCES teams(id),
-  sport_id TEXT REFERENCES sports(key),
-  date TIMESTAMPTZ,
-  captain_phone TEXT,
-  type TEXT,
-  level INTEGER,
-  result TEXT,
-  matchday INTEGER,
-  video_url TEXT,
-  status game_status_enum DEFAULT 'scheduled',
-  location TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  created_by UUID REFERENCES auth.users(id),
-  updated_by UUID REFERENCES auth.users(id),
-  CONSTRAINT different_teams CHECK (team1_id IS DISTINCT FROM team2_id)
-);
-
--- =========================
--- NOTIFICATIONS
--- =========================
-
-CREATE TABLE notifications (
-  id BIGSERIAL PRIMARY KEY,
-  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
-  title TEXT NOT NULL,
-  description TEXT,
-  type notification_type_enum DEFAULT 'info',
-  read BOOLEAN DEFAULT false,
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-
--- =========================
--- DAY AVAILABILITY
--- =========================
-
-CREATE TABLE day_availability (
-  id BIGSERIAL PRIMARY KEY,
-  player_id UUID REFERENCES players(id) ON DELETE CASCADE,
-  day_key TEXT CHECK (day_key IN ('mon','tue','wed','thu','fri','sat','sun')),
-  enabled BOOLEAN DEFAULT false,
-  morning_start TIME,
-  morning_end TIME,
-  afternoon_start TIME,
-  afternoon_end TIME,
-  UNIQUE (player_id, day_key)
-);
-
-
-# Roles asumidos
-
-  admin → usuarios con app_metadata.role = 'admin'
-
-  player → usuario autenticado normal
-
-  anon → no autenticado
-
-# 👉 El rol se guarda en auth.users.raw_app_meta_data.role
-
-# 🔐 Reglas generales
-
-  Admins: acceso total
-
-  Players:
-
-  Pueden leer datos públicos
-
-  Solo pueden modificar sus propios datos
-
-  Anon:
-
-  Solo lectura pública (cuando aplique)
-
--- =========================
--- HELPERS
--- =========================
-
-CREATE OR REPLACE FUNCTION is_admin()
-RETURNS BOOLEAN AS $$
-  SELECT auth.jwt() -> 'app_metadata' ->> 'role' = 'admin';
-$$ LANGUAGE sql STABLE;
-
--- =========================
--- SPORTS (public read)
--- =========================
-
-ALTER TABLE sports ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Public read sports"
-ON sports
-FOR SELECT
-USING (active = true);
-
-CREATE POLICY "Admin full access sports"
-ON sports
-FOR ALL
-USING (is_admin())
-WITH CHECK (is_admin());
-
--- =========================
--- SPORT CENTERS
--- =========================
-
-ALTER TABLE sport_centers ENABLE ROW LEVEL SECURITY;
-ALTER TABLE sport_center_zones ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Public read sport centers"
-ON sport_centers
-FOR SELECT
-USING (true);
-
-CREATE POLICY "Public read sport center zones"
-ON sport_center_zones
-FOR SELECT
-USING (true);
-
-CREATE POLICY "Admin full access sport centers"
-ON sport_centers
-FOR ALL
-USING (is_admin())
-WITH CHECK (is_admin());
-
-CREATE POLICY "Admin full access sport center zones"
-ON sport_center_zones
-FOR ALL
-USING (is_admin())
-WITH CHECK (is_admin());
-
--- =========================
--- COMPETITIONS
--- =========================
-
-ALTER TABLE competitions ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Public read competitions"
-ON competitions
-FOR SELECT
-USING (is_public = true);
-
-CREATE POLICY "Admin full access competitions"
-ON competitions
-FOR ALL
-USING (is_admin())
-WITH CHECK (is_admin());
-
--- =========================
--- TEAMS
--- =========================
-
-ALTER TABLE teams ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Public read teams"
-ON teams
-FOR SELECT
-USING (active = true);
-
-CREATE POLICY "Admin full access teams"
-ON teams
-FOR ALL
-USING (is_admin())
-WITH CHECK (is_admin());
-
--- =========================
--- PLAYERS (own profile)
--- =========================
-
-ALTER TABLE players ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Player read own profile"
-ON players
-FOR SELECT
-USING (id = auth.uid() OR is_admin());
-
-CREATE POLICY "Player update own profile"
-ON players
-FOR UPDATE
-USING (id = auth.uid() OR is_admin())
-WITH CHECK (id = auth.uid() OR is_admin());
-
-CREATE POLICY "Admin insert players"
-ON players
-FOR INSERT
-WITH CHECK (is_admin());
-
--- =========================
--- TEAM PLAYERS
--- =========================
-
-ALTER TABLE team_players ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Player read team memberships"
-ON team_players
-FOR SELECT
-USING (true);
-
-CREATE POLICY "Admin manage team players"
-ON team_players
-FOR ALL
-USING (is_admin())
-WITH CHECK (is_admin());
-
--- =========================
--- GAMES
--- =========================
-
-ALTER TABLE games ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Public read games"
-ON games
-FOR SELECT
-USING (true);
-
-CREATE POLICY "Admin full access games"
-ON games
-FOR ALL
-USING (is_admin())
-WITH CHECK (is_admin());
-
--- =========================
--- NOTIFICATIONS
--- =========================
-
-ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "User read own notifications"
-ON notifications
-FOR SELECT
-USING (user_id = auth.uid());
-
-CREATE POLICY "User update own notifications"
-ON notifications
-FOR UPDATE
-USING (user_id = auth.uid())
-WITH CHECK (user_id = auth.uid());
-
-CREATE POLICY "Admin manage notifications"
-ON notifications
-FOR ALL
-USING (is_admin())
-WITH CHECK (is_admin());
-
--- =========================
--- DAY AVAILABILITY
--- =========================
-
-ALTER TABLE day_availability ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Player read own availability"
-ON day_availability
-FOR SELECT
-USING (player_id = auth.uid());
-
-CREATE POLICY "Player manage own availability"
-ON day_availability
-FOR ALL
-USING (player_id = auth.uid())
-WITH CHECK (player_id = auth.uid());
-
-
-
-
-
-# ASIGNAR ROL ADMIN:
-UPDATE auth.users
-SET raw_app_meta_data = jsonb_set(
-  raw_app_meta_data,
-  '{role}',
-  '"admin"'
-)
-WHERE email = 'admin@email.com';
+# Sportify
+
+Sportify es una aplicación web móvil primero para organizar equipos, competiciones y partidos. Permite crear o encontrar equipos y competiciones, gestionar inscripciones, seguir calendarios y clasificaciones, y completar el flujo de reserva y resultado de cada partido.
+
+> **Estado del proyecto:** la app usa Supabase para autenticación, Postgres, Storage y operaciones de negocio. Las migraciones 00–13 y las Edge Functions de equipos, competiciones, partidos, notificaciones, baja de cuenta y tareas programadas están desplegadas en el proyecto `xnhkyqflvfqjbmcbzzct`. Firebase está inicializado en el frontend, pero FCM (registro de dispositivos y envío push) queda para la siguiente fase.
+
+## Funcionalidades actuales
+
+### Cuenta y perfil
+
+- Portada pública con acceso a registro e inicio de sesión.
+- Registro, inicio y cierre de sesión con Supabase Auth por correo/contraseña y Google OAuth; recuperación de contraseña por correo con enlace PKCE. Si el proyecto requiere confirmar el email, la app informa al usuario y permite iniciar sesión después.
+- Perfil con nombre, email, teléfono, idioma, avatar, zona, deportes y nivel por deporte.
+- Compañeros invitados sin cuenta, gestionados por el capitán de su equipo.
+- Baja de cuenta en Supabase: valida capitanías activas, cierra membresías y participaciones, conserva resultados, anonimiza el perfil y elimina la identidad Auth.
+
+### Equipos
+
+- Crear, editar, buscar y consultar equipos de pádel o tenis.
+- Indicar categoría masculina, femenina o mixta, nivel, centro de juego, imagen y disponibilidad semanal.
+- Unirse mediante código de invitación o solicitar acceso; el capitán puede aceptar o rechazar solicitudes.
+- Gestionar miembros invitados y transferir la capitanía.
+- La zona del equipo se deriva del centro de juego. Los deportes activos, niveles y reglas están en `src/app/core/domain/constants.ts` y `src/app/services/team/team.service.ts`.
+
+### Competiciones
+
+- Crear ligas o torneos de eliminatorias, abiertos o privados.
+- Buscar competiciones abiertas o acceder con código privado.
+- Inscribir equipos, con aprobación opcional del organizador; validar deporte, categoría, nivel, zona, plazas, tamaño del equipo y conflictos de jugadores.
+- Una competición mixta admite equipos mixtos, masculinos y femeninos. Las competiciones masculinas o femeninas requieren coincidencia de categoría.
+- Iniciar, cancelar, reabrir y finalizar competiciones; ver clasificación, estadísticas, calendario y cuadro de eliminatorias.
+- Las ligas pueden tener ida y vuelta y enlazarse como divisiones para ascensos, descensos y nuevas temporadas.
+
+### Partidos
+
+- Consultar los partidos de equipos en los que la persona tiene una membresía activa. La vista permite filtrar por estado y equipo.
+- Según el modo de reserva, un equipo local o el organizador propone la pista; la otra parte puede aceptar o rechazar.
+- Aplazar partidos dentro de las fechas disponibles, informar resultados, confirmarlos o disputarlos, y gestionar incomparecencias.
+- El organizador puede intervenir en reservas, resultados y denuncias de incomparecencia.
+- Los estados y acciones permitidas están centralizados en `src/app/core/logic/game-flow.ts` y `src/app/services/game/game.service.ts`.
+
+### Inicio y avisos
+
+- Dashboard con bienvenida, avisos y accesos a Inicio, Equipos, Competiciones, Partidos y Notificaciones.
+- La portada del dashboard muestra deportes del perfil y, si aún no se han definido, los deportes de los equipos activos.
+- Notificaciones dentro de la aplicación con lectura, borrado individual y borrado completo. Los registros se guardan en Supabase; el transporte push aún no está conectado.
+- Supabase Cron invoca cada cinco minutos una Edge Function protegida para iniciar competiciones, resolver transiciones vencidas, enviar recordatorios, avanzar torneos, expulsar equipos por incomparecencias y cerrar ligas.
+
+## Reglas de dominio importantes
+
+- Deportes implementados: pádel y tenis. Pádel usa niveles de 2,00 a 5,00 en incrementos de 0,25; tenis usa niveles enteros del 1 al 4.
+- Disponibilidad de equipo: al menos tres días activos y dos horas disponibles por día activo.
+- Para competir, un equipo necesita al menos dos miembros activos en pádel y uno en tenis.
+- Una liga admite entre 2 y 32 equipos; un torneo entre 4 y 16 y se juega a partido único.
+- Los resultados son al mejor de tres sets; el tercero puede ser un súper tie-break.
+- La clasificación se calcula a partir de resultados cerrados y no se guarda como tabla independiente.
+- Fechas de jornada: `YYYY-MM-DD`; horas de partido: hora local `YYYY-MM-DDTHH:mm`; auditoría: timestamps ISO UTC.
+
+La referencia completa de reglas, estados y precauciones de implementación para agentes está en [`AGENTS.md`](AGENTS.md). Los contratos de datos están en [`src/app/models/app.interface.ts`](src/app/models/app.interface.ts) y [`src/app/core/data/repositories.ts`](src/app/core/data/repositories.ts).
+
+## Stack y organización
+
+- Angular 21, TypeScript estricto, componentes standalone y Angular Router.
+- Bootstrap 5 y estilos propios; diseño móvil primero con adaptación a escritorio.
+- Supabase Auth, Postgres con RLS, Storage y repositorios para todos los contratos de la app. Las reglas críticas se repiten en RPC/Edge Functions; no se confía en los guards del cliente.
+- Firebase Web está configurado; el registro/rotación de tokens, outbox y envío con FCM HTTP v1 siguen pendientes.
+
+Puntos principales del código:
+
+| Ruta | Responsabilidad |
+| --- | --- |
+| `src/app/app.routes.ts` | Rutas lazy-loaded y guards |
+| `src/app/models/app.interface.ts` | Tipos y modelo de dominio |
+| `src/app/core/domain/constants.ts` | Deportes, etiquetas y valores por defecto |
+| `src/app/core/logic/` | Reglas puras: calendario, estados, resultados, clasificación y elegibilidad |
+| `src/app/services/` | Casos de uso de la aplicación |
+| `src/app/core/data/repositories.ts` | Contratos de persistencia |
+| `src/app/core/data/mock/` | Implementaciones mock y datos locales |
+| `src/app/core/data/data.providers.ts` | Selección de proveedores de datos |
+| `src/environments/app.environment.ts` | Entorno y selección `useMock` |
+
+Las rutas funcionales son `/`, `/login`, `/register`, `/user-profile`, `/dashboard`, `/notifications`, `/sports-center`, `/team`, `/team/join`, `/team/:id`, `/team/:id/edit`, `/competition`, `/competition/join`, `/competition/:id`, `/competition/:id/edit`, `/classification/:id`, `/games` y `/game/:id`. `/dev` contiene herramientas de prueba solo para modo mock.
+
+## Desarrollo local
+
+Requisitos: Node.js compatible con Angular 21 y npm.
+
+```bash
+npm install
+npm start
+```
+
+Comandos disponibles:
+
+```bash
+npm run build
+npm test -- --watch=false --browsers=ChromeHeadless
+npx tsc --noEmit -p tsconfig.app.json
+npx ngc -p tsconfig.app.json --noEmit
+```
+
+La aplicación apunta al proyecto Supabase de desarrollo mediante la clave publishable (pública) de `src/environments/app.environment.ts`. No guardar ahí `service_role`, claves de FCM ni secretos. Los datos demo de `/dev` solo aplican al proveedor mock.
+
+## Backend y trabajo restante
+
+Supabase cubre Auth, Postgres, Storage, RLS, RPC, Edge Functions y tareas cron. La bandeja de notificaciones ya se persiste ahí. Antes de dar el backend por cerrado hay que validar los recorridos con cuentas reales (OAuth, confirmación de email, permisos y ciclos de competición). FCM queda intencionadamente para el paso siguiente.
+
+Mantener `src/app/models/app.interface.ts` y las reglas de dominio como referencia de comportamiento, repositorios como frontera entre servicios y persistencia, y RLS/RPC como seguridad efectiva. Las claves secretas de Supabase y Firebase nunca deben estar en el bundle Angular.
+
+La persistencia de notificaciones sigue en Supabase; FCM será el transporte push. Los tokens de dispositivo necesitan ciclo de registro/rotación/borrado y el envío debe salir de un entorno confiable. Las tareas automáticas ya se ejecutan en servidor y usan un lease para impedir ejecuciones concurrentes.
+
+## Verificación conocida
+
+En la última revisión, `tsc --noEmit -p tsconfig.app.json`, `ngc -p tsconfig.app.json --noEmit` y `git diff --check` terminaron correctamente. `npm run build` sigue abortando con código 134 justo después de `Building...`, sin diagnóstico Angular. No he ejecutado Karma en esta pasada.

@@ -1,0 +1,49 @@
+<div class="login-container">
+  <div class="login-card app-card p-4">
+    <div class="text-center mb-4">
+      <h1 class="h4 fw-bold mb-1">Crear cuenta</h1>
+      <p class="small text-muted m-0">Gratis. Te llevará menos de un minuto</p>
+    </div>
+
+    @if (error(); as e) {
+      <div class="alert alert-danger py-2 px-3 small" role="alert">{{ e }}</div>
+    }
+
+    <form (ngSubmit)="submit()">
+      <div class="mb-3">
+        <label class="form-label" for="regName">Nombre</label>
+        <input id="regName" type="text" class="form-control" [(ngModel)]="name" name="name" autocomplete="name" placeholder="Cómo te verán los demás" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="regEmail">Email</label>
+        <input id="regEmail" type="email" class="form-control" [(ngModel)]="email" name="email" autocomplete="email" placeholder="tu@email.com" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="regPass">Contraseña</label>
+        <input id="regPass" type="password" class="form-control" [(ngModel)]="password" name="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="regPass2">Repite la contraseña</label>
+        <input id="regPass2" type="password" class="form-control" [(ngModel)]="password2" name="password2" autocomplete="new-password" />
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" [disabled]="loading()">
+        {{ loading() ? 'Creando cuenta...' : 'Crear cuenta' }}
+      </button>
+    </form>
+
+    <div class="or-divider"><span>o</span></div>
+
+    <button type="button" class="btn btn-outline-secondary w-100 py-2 fw-semibold" [disabled]="loading()" (click)="google()">
+      Registrarme con Google
+    </button>
+
+    <p class="small text-muted mt-3 mb-0">
+      Solo guardamos tu nombre y email para que la app funcione. Puedes borrar tu cuenta cuando quieras desde tu perfil.
+    </p>
+
+    <p class="text-center small text-muted mt-3 mb-0">
+      ¿Ya tienes cuenta? <a routerLink="/login" class="register-link">Entrar</a>
+    </p>
+  </div>
+</div>

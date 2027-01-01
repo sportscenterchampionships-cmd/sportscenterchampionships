@@ -97,3 +97,7 @@
     animation: none !important;
   }
 }
+.page-shell > .container { max-width: 820px; }
+.page-shell .panel { border: 1px solid #e8edf4; border-radius: 18px; box-shadow: 0 8px 26px rgba(24,32,44,.045); }
+.page-shell .panel-title { color: #203554; }
+.page-shell .btn-primary { min-height: 46px; border-radius: 12px; }

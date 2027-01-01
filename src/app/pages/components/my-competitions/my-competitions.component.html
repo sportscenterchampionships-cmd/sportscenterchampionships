@@ -1,51 +1,29 @@
 <section class="my-competition-section py-3">
   <div class="container">
     <div class="section-header mb-2">
-      <h2 class="h5 fw-bold m-0">Mis campeonatos</h2>
-
-      <div class="actions">
-        <button
-          type="button"
-          class="action-btn"
-          title="Nuevo campeonato"
-          aria-label="Nuevo campeonato"
-          (click)="onCreateCompetition()"
-          >
-          <img class="button-icon" src="assets/icons/championship-new.png" alt="Nuevo" />
-        </button>
-
-        <button
-          type="button"
-          class="action-btn"
-          title="Unirse a campeonato"
-          aria-label="Unirse a campeonato"
-          (click)="onJoinCompetition()"
-          >
-          <img class="button-icon" src="assets/icons/championship-add.png" alt="Unirse" />
-        </button>
-      </div>
+      <h2 class="h5 fw-bold m-0">Mis competiciones</h2>
     </div>
 
-    @if (codeError) {
-      <div class="alert alert-danger py-2 px-3 small mb-2">
-        {{ codeError }}
-      </div>
-    }
+    <div class="competition-actions action-row">
+      <a class="action-card" routerLink="/competition" aria-label="Crear competición">
+        <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v4a5 5 0 0 1-10 0V3ZM12 12v5M8 21h8M9 17h6M7 5H4v2a4 4 0 0 0 4 4M17 5h3v2a4 4 0 0 1-4 4"/><path d="M19 14v5M16.5 16.5h5"/></svg>
+        <span><strong>Crear competición</strong><small>Organiza una nueva</small></span>
+        <span class="action-arrow" aria-hidden="true">›</span>
+      </a>
+      <a class="action-card" routerLink="/competition/join" aria-label="Unirme a una competición">
+        <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h4M8 16h3M16 14v5M13.5 16.5h5"/></svg>
+        <span><strong>Unirme a una competición</strong><small>Encuentra una abierta</small></span>
+        <span class="action-arrow" aria-hidden="true">›</span>
+      </a>
+    </div>
 
-    @if (competitions.length > 0) {
+    @if (competitions.length) {
       <div class="my-competition-scroll">
-        @for (comp of competitions; track comp) {
+        @for (comp of competitions; track comp.id) {
           <app-competition-card
             [competition]="comp"
           ></app-competition-card>
         }
-      </div>
-    } @else {
-      <div class="empty-card app-card p-3">
-        <p class="mb-1 fw-semibold">No tienes campeonatos</p>
-        <small class="text-muted">
-          Crea o únete a un campeonato para ver tus partidos y clasificaciones.
-        </small>
       </div>
     }
 

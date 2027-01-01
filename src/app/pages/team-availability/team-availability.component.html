@@ -4,7 +4,7 @@
     <small class="text-muted">Indica los días y franjas habituales del equipo para facilitar los partidos.</small>
   </div>
 
-  @for (day of days; track day) {
+  @for (day of days; track day.key) {
     <div class="day-card">
       <div class="day-header">
         <span class="day-name">{{ day.label }}</span>

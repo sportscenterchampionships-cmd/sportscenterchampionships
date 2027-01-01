@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" role="img" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<rect width="260" height="170" rx="14" fill="#eef2f8"/>
+<rect x="80" y="10" width="100" height="150" rx="14" fill="#1f2a3a"/><rect x="85" y="18" width="90" height="134" rx="9" fill="#ffffff"/>
+<rect x="92" y="24" width="76" height="14" rx="7" fill="#e6ebf2"/>
+<rect x="92" y="46" width="76" height="60" rx="6" fill="#dbe6f7"/>
+<rect x="88" y="132" width="84" height="20" rx="4" fill="#f6f7fa"/>
+<g stroke="#8b95a5" stroke-width="1.6" fill="none"><path d="M99 142h8M101 138v8"/><circle cx="156" cy="142" r="3"/></g>
+<rect x="116" y="131" width="28" height="22" rx="6" fill="#2563eb"/>
+<g stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M130 146v-9M126.500 140.500 130 137l3.500 3.500"/><path d="M125 140v8h10v-8"/></g>
+<path d="M200 118c-18 4-36 12-52 24" stroke="#e53935" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M149 137l-6 8 10 0z" fill="#e53935"/>
+<text x="215" y="112" font-size="9" text-anchor="middle" fill="#1f2a3a" font-weight="700">Pulsa</text><text x="215" y="124" font-size="9" text-anchor="middle" fill="#1f2a3a" font-weight="700">Compartir</text>
+
+</svg>

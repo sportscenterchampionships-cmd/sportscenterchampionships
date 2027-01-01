@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" role="img" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<rect width="260" height="170" rx="14" fill="#eef2f8"/>
+
+<rect x="52" y="12" width="156" height="146" rx="12" fill="#fff" stroke="#d5dbe6"/>
+<rect x="62" y="22" width="136" height="20" rx="5" fill="#f2f4f8"/><text x="70" y="36" font-size="8" fill="#556">Nueva pestaña</text>
+<rect x="62" y="48" width="136" height="26" rx="5" fill="#2563eb"/><text x="70" y="64" font-size="8.500" fill="#fff" font-weight="700">Instalar aplicación</text>
+<rect x="62" y="80" width="136" height="20" rx="5" fill="#f2f4f8"/><text x="70" y="94" font-size="8" fill="#556">Añadir a pantalla de inicio</text>
+<rect x="62" y="106" width="136" height="20" rx="5" fill="#f2f4f8"/><text x="70" y="120" font-size="8" fill="#556">Compartir…</text>
+<text x="130" y="146" font-size="8" text-anchor="middle" fill="#1f2a3a" font-weight="700">Elige «Instalar aplicación»</text>
+
+</svg>

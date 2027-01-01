@@ -1,36 +1,43 @@
-import { CommonModule } from '@angular/common';
-import { Component, Input, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { Game } from '../../../models/app.interface';
+import { NgClass } from '@angular/common';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { SPORT_IMAGE } from '../../../core/domain/constants';
+import { fmtDate, fmtDateTime } from '../../../core/logic/format';
+import { ACTION_LABEL, primaryAction, STATUS_LABEL, statusBadgeClass } from '../../../core/logic/game-flow';
+import { formatResult } from '../../../core/logic/result';
+import { GameView } from '../../../models/app.interface';
 
 @Component({
   selector: 'app-game-card',
   standalone: true,
-  imports: [CommonModule],
+  imports: [NgClass, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './game-card.component.html',
-  styleUrl: './game-card.component.css',
+  styleUrls: ['./game-card.component.css'],
 })
 export class GameCardComponent {
-  @Input() game: Game | null = null;
+  @Input({ required: true }) game!: GameView;
 
-  private router = inject(Router);
-
-  getGameImage(sport: string): string {
-    switch (sport.toLowerCase()) {
-      case 'tennis':
-      case 'tenis':
-        return 'assets/images/sports/tennis/tennis-field-1.jpeg';
-      case 'padel':
-      case 'pádel':
-        return 'assets/images/sports/padel/padel-field-1.jpeg';
-      default:
-        return 'assets/images/default-field.jpg';
-    }
+  get image(): string {
+    return SPORT_IMAGE[this.game.sport];
   }
-
-  onOpenGame(event?: MouseEvent): void {
-    event?.stopPropagation();
-    if (!this.game) return;
-    this.router.navigate(['/game'], { state: { game: this.game } });
+  get statusLabel(): string {
+    return STATUS_LABEL[this.game.game.status];
+  }
+  get statusClass(): string {
+    return statusBadgeClass(this.game.game.status);
+  }
+  get when(): string {
+    return this.game.starts_at ? fmtDateTime(this.game.starts_at) : `Semana del ${fmtDate(this.game.game.week_start)}`;
+  }
+  get result(): string {
+    return formatResult(this.game.game.result);
+  }
+  get cta(): string | null {
+    const a = primaryAction(this.game.actions);
+    return a ? ACTION_LABEL[a] : null;
+  }
+  get isMine(): boolean {
+    return this.game.my_team_id !== null;
   }
 }

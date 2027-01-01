@@ -1,55 +1,100 @@
 <div class="dashboard-shell">
   <section class="dashboard-hero">
     <div class="hero-overlay"></div>
-    <div class="container hero-content">
-      <header class="dashboard-header on-hero">
-        <div
-          class="user-info clickable"
-          (click)="goToProfile()"
-          role="button"
-          tabindex="0"
-          aria-label="Ver o editar perfil"
-          >
+    <div class="hero-inner">
+      <header class="hero-card">
+        <a
+          class="hero-user"
+          routerLink="/user-profile"
+          aria-label="Ver o editar mi perfil"
+        >
           <img
-            [src]="displayAvatar"
-            class="avatar"
-            [alt]="'Avatar de ' + displayName"
-            />
-          <div>
-            <h1 class="h4 fw-bold greeting m-0">Hola, {{ displayName }}</h1>
-            <span class="subtitle">Bienvenido de nuevo</span>
-          </div>
-        </div>
+            [src]="auth.avatar()"
+            class="hero-avatar"
+            [alt]="'Foto de ' + auth.displayName()"
+          />
+          <span class="hero-text">
+            <span class="hero-hello">Hola,</span>
+            <span class="hero-name">{{ auth.displayName() }}</span>
+            <span class="hero-sub">Tu panel de juego</span>
+          </span>
+        </a>
 
-        <button
-          type="button"
-          class="notif-btn"
-          (click)="goToNotifications()"
-          title="Notificaciones"
-          aria-label="Ir a notificaciones"
-          >
-          🔔
-          @if (player?.notifications !== false) {
-            <span class="notif-dot"></span>
+        <a
+          class="notif-pill"
+          [class.has-unread]="notifs.unread() > 0"
+          routerLink="/notifications"
+          [attr.aria-label]="'Avisos: ' + notifs.unread() + ' sin leer'"
+        >
+          <span>Avisos</span>
+          @if (notifs.unread() > 0) {
+          <span class="notif-count">{{
+            notifs.unread() > 9 ? "9+" : notifs.unread()
+          }}</span>
           }
-        </button>
+        </a>
       </header>
     </div>
   </section>
 
   <main class="container dashboard-body">
-    <section class="section">
-      <app-my-games [games]="games"></app-my-games>
+    @if (error(); as e) {
+    <div class="alert alert-danger mt-3" role="alert">{{ e }}</div>
+    } @if (view() === 'home') {
+    <section class="home-welcome app-card">
+      <div class="home-intro">
+        <div>
+          <span class="home-eyebrow"
+            ><img src="assets/icons/sportify-icon.png" alt="" /> Sportify</span
+          >
+          <h1>¡Hola, {{ auth.displayName() }}!</h1>
+          <p>
+            Tu deporte, tu equipo y tus próximos retos, todo en un mismo lugar.
+          </p>
+        </div>
+        <div
+          class="home-visual"
+          role="img"
+          [attr.aria-label]="homeSportDescription()"
+        >
+          @for (sport of homeSports(); track sport.key; let i = $index) {
+          <div
+            [class]="
+              'home-sport-tile tile-' +
+              (homeSports().length > 1 ? 'multi' : 'single') +
+              '-' +
+              i
+            "
+            [style.background-image]="'url(' + sport.image + ')'"
+            aria-hidden="true"
+          ></div>
+          } @empty {
+          <div class="home-visual-brand">
+            <img src="assets/icons/sportify-icon.png" alt="" />
+          </div>
+          } @if (homeSports().length) {
+          <div class="home-sport-caption">
+            @for (sport of homeSports(); track sport.key; let last = $last) {
+            <span>{{ sport.label }}@if (!last) { <i>·</i> }</span>
+            }
+          </div>
+          }
+        </div>
+      </div>
     </section>
-
-    <section class="section">
-      <app-my-teams [teams]="teams"></app-my-teams>
+    <section class="section home-notices">
+      <app-pending-actions [actions]="data().pending"></app-pending-actions>
     </section>
-
+    } @if (view() === 'teams') {
     <section class="section">
-      <app-my-competitions [competitions]="competitions"></app-my-competitions>
+      <app-my-teams [teams]="teams()"></app-my-teams>
     </section>
+    } @if (view() === 'competitions') {
+    <section class="section">
+      <app-my-competitions
+        [competitions]="competitions()"
+      ></app-my-competitions>
+    </section>
+    }
   </main>
-
-  <app-footer></app-footer>
 </div>

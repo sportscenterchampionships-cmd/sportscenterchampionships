@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" role="img" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+<rect width="260" height="170" rx="14" fill="#eef2f8"/>
+<rect x="30" y="10" width="100" height="150" rx="14" fill="#1f2a3a"/><rect x="35" y="18" width="90" height="134" rx="9" fill="#ffffff"/>
+<rect x="42" y="24" width="60" height="14" rx="7" fill="#e6ebf2"/>
+<g fill="#445"><circle cx="112" cy="27" r="1.600"/><circle cx="112" cy="31" r="1.600"/><circle cx="112" cy="35" r="1.600"/></g>
+<rect x="100" y="20" width="22" height="22" rx="11" fill="none" stroke="#e53935" stroke-width="1.800"/>
+<rect x="42" y="46" width="76" height="40" rx="6" fill="#dbe6f7"/>
+<path d="M170 34c-12-1-32-1-44 1" stroke="#e53935" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M125 36l9-6-1 10z" fill="#e53935"/>
+<text x="205" y="30" font-size="10" text-anchor="middle" fill="#1f2a3a" font-weight="700">Abre el menú</text><text x="205" y="44" font-size="10" text-anchor="middle" fill="#1f2a3a" font-weight="700">de Chrome</text>
+
+</svg>

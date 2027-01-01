@@ -31,6 +31,10 @@
   transition: transform 0.25s ease;
 }
 
+@media (min-width:768px) {
+  .image-wrap { height:auto; aspect-ratio:16 / 9; }
+}
+
 .team-card:hover .image-wrap img {
   transform: scale(1.03);
 }

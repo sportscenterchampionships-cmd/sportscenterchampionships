@@ -5,6 +5,8 @@
   z-index: 3;
 }
 
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; }
+
 
 /* Botones login / signup */
 .btn-outline-light {
@@ -60,4 +62,17 @@
 .navbar-collapse {
   background-color: rgba(15, 23, 42, 0.95);
   margin-top: 0.5rem;
+}
+
+/* Contador de notificaciones sin leer */
+.notif-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e53935;
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 18px;
+  text-align: center;
 }

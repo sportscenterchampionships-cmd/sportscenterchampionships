@@ -23,15 +23,8 @@
               Introduce los datos básicos o pega el enlace de Google Maps.
             </p>
 
-            @if (errorMessage) {
-              <div class="alert alert-danger py-2 px-3 small" role="alert">
-                {{ errorMessage }}
-              </div>
-            }
-            @if (savedMessage) {
-              <div class="alert alert-success py-2 px-3 small" role="status">
-                {{ savedMessage }}
-              </div>
+            @if (error(); as e) {
+              <div class="alert alert-danger py-2 px-3 small" role="alert">{{ e }}</div>
             }
 
             <form (ngSubmit)="submit()" #form="ngForm">
@@ -76,7 +69,7 @@
               </div>
 
               <div class="mb-3">
-                <label class="form-label" for="centerCity">Ciudad</label>
+                <label class="form-label" for="centerCity">Población *</label>
                 <input
                   id="centerCity"
                   type="text"
@@ -85,6 +78,17 @@
                   [(ngModel)]="center.city"
                   placeholder="Ciudad"
                   />
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label" for="centerZone">Zona *</label>
+                <select id="centerZone" class="form-select" name="zone" required [(ngModel)]="center.zone">
+                  <option value="">Selecciona zona</option>
+                  @for (z of zones; track z.key) {
+                    <option [value]="z.key">{{ z.label }}</option>
+                  }
+                </select>
+                <small class="text-muted">Determina en qué competiciones podrán jugar los equipos que lo usen.</small>
               </div>
 
               <div class="mb-3">
@@ -114,9 +118,9 @@
               <button
                 type="submit"
                 class="btn btn-primary w-100 py-2 fw-semibold"
-                [disabled]="!form.valid || saving"
+                [disabled]="!form.valid || saving()"
                 >
-                {{ saving ? 'Guardando...' : 'Guardar centro deportivo' }}
+                {{ saving() ? 'Guardando...' : 'Guardar centro deportivo' }}
               </button>
             </form>
           </div>
