@@ -77,9 +77,36 @@ export class PushService {
   private async messagingRegistration(): Promise<ServiceWorkerRegistration> {
     const base = new URL(document.baseURI);
     const workerUrl = new URL('firebase-messaging-sw.js', base);
-    const scope = new URL('fcm-push-scope/', base).pathname;
-    const existing = await navigator.serviceWorker.getRegistration(scope);
-    return existing ?? navigator.serviceWorker.register(workerUrl.href, { scope });
+    const scopeUrl = new URL('fcm-push-scope/', base);
+    // getRegistration(url) returns any worker whose broader scope matches this URL;
+    // Angular's root ngsw worker would otherwise win before the dedicated FCM worker exists.
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    const registration = registrations.find((candidate) => candidate.scope === scopeUrl.href) ??
+      await navigator.serviceWorker.register(workerUrl.href, { scope: scopeUrl.pathname });
+    await this.waitForActiveWorker(registration);
+    return registration;
+  }
+
+  private waitForActiveWorker(registration: ServiceWorkerRegistration): Promise<void> {
+    if (registration.active?.state === 'activated') return Promise.resolve();
+    const worker = registration.installing ?? registration.waiting ?? registration.active;
+    if (!worker) return Promise.reject(new Error('El service worker de FCM no tiene un worker activo.'));
+
+    return new Promise<void>((resolve, reject) => {
+      const timeout = window.setTimeout(() => finish(new Error('El service worker de FCM tardó demasiado en activarse.')), 15_000);
+      const check = () => {
+        if (registration.active?.state === 'activated') finish();
+        else if (worker.state === 'redundant') finish(new Error('El service worker de FCM no pudo activarse.'));
+      };
+      const finish = (error?: Error) => {
+        window.clearTimeout(timeout);
+        worker.removeEventListener('statechange', check);
+        if (error) reject(error);
+        else resolve();
+      };
+      worker.addEventListener('statechange', check);
+      check();
+    });
   }
 
   private startForegroundListener(messaging: Messaging, registration: ServiceWorkerRegistration): void {
