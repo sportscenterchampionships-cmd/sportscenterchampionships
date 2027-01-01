@@ -18,6 +18,15 @@ import {
   MockProfilesRepository,
   MockTeamsRepository,
 } from './mock/mock-repositories';
+import {
+  SupabaseAuthRepository,
+  SupabaseCentersRepository,
+  SupabaseProfilesRepository,
+} from './supabase/base.repositories';
+import { SupabaseTeamsRepository } from './supabase/teams.repository';
+import { SupabaseCompetitionsRepository } from './supabase/competitions.repository';
+import { SupabaseGamesRepository } from './supabase/games.repository';
+import { SupabaseNotificationsRepository } from './supabase/notifications.repository';
 
 /**
  * Selecciona la implementación de datos.
@@ -27,10 +36,16 @@ import {
  */
 export function provideData(): Provider[] {
   if (!environment.useMock) {
-    throw new Error(
-      'environment.useMock = false pero todavía no hay repositorios de Supabase. ' +
-        'Impleméntalos en core/data/supabase/ y regístralos en data.providers.ts.',
-    );
+    return [
+      SupabaseAuthRepository,
+      { provide: AuthRepository, useExisting: SupabaseAuthRepository },
+      { provide: ProfilesRepository, useClass: SupabaseProfilesRepository },
+      { provide: CentersRepository, useClass: SupabaseCentersRepository },
+      { provide: TeamsRepository, useClass: SupabaseTeamsRepository },
+      { provide: CompetitionsRepository, useClass: SupabaseCompetitionsRepository },
+      { provide: GamesRepository, useClass: SupabaseGamesRepository },
+      { provide: NotificationsRepository, useClass: SupabaseNotificationsRepository },
+    ];
   }
   return [
     MockAuthRepository,

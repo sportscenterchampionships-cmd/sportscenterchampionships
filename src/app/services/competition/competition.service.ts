@@ -35,6 +35,7 @@ import { CompetitionStats, competitionStats } from '../../core/logic/stats';
 import { AuthService } from '../auth/auth.service';
 import { AppError } from '../core/errors';
 import { NotificationService } from '../notification/notification.service';
+import { environment } from '../../../environments/app.environment';
 
 const LIVE = ['accepted', 'pending'] as const;
 const isLive = (e: CompetitionEntry) => (LIVE as readonly string[]).includes(e.status);
@@ -89,8 +90,8 @@ export class CompetitionService {
     return [...new Set(members.filter((m) => m.status === 'active').map((m) => m.player_id))];
   }
 
-  private async mustGet(id: string): Promise<Competition> {
-    const c = await this.comps.get(id);
+  private async mustGet(id: string, privateCode?: string): Promise<Competition> {
+    const c = await this.comps.get(id, privateCode);
     if (!c) throw new AppError('Competición no encontrada.');
     return c;
   }
@@ -286,8 +287,8 @@ export class CompetitionService {
 
   /* ============================================================== consultas */
 
-  async get(id: string): Promise<CompetitionDetail> {
-    const c = await this.mustGet(id);
+  async get(id: string, privateCode?: string): Promise<CompetitionDetail> {
+    const c = await this.mustGet(id, privateCode);
     const uid = this.auth.userId();
     const isOrganizer = !!uid && c.organizer_id === uid;
 
@@ -423,9 +424,9 @@ export class CompetitionService {
   }
 
   /** Equipos que capitaneo y si pueden inscribirse en la competición (con los motivos si no). */
-  async eligibleTeams(competitionId: string): Promise<{ team: Team; eligibility: Eligibility }[]> {
+  async eligibleTeams(competitionId: string, privateCode?: string): Promise<{ team: Team; eligibility: Eligibility }[]> {
     const uid = this.auth.requireUserId();
-    const c = await this.mustGet(competitionId);
+    const c = await this.mustGet(competitionId, privateCode);
     const memberships = (await this.teams.listMembershipsOfPlayer(uid)).filter((m) => m.status === 'active' && m.role === 'captain');
     const teams = (await this.teams.getMany(memberships.map((m) => m.team_id))).filter((t) => t.active);
     const out: { team: Team; eligibility: Eligibility }[] = [];
@@ -440,7 +441,7 @@ export class CompetitionService {
    */
   async join(competitionId: string, teamId: string, code?: string): Promise<JoinResult> {
     const uid = this.auth.requireUserId();
-    const c = await this.mustGet(competitionId);
+    const c = await this.mustGet(competitionId, code);
     const team = await this.teams.get(teamId);
     if (!team) throw new AppError('Equipo no encontrado.');
     if (team.captain_id !== uid) throw new AppError('Solo el capitán puede inscribir al equipo.');
@@ -452,7 +453,7 @@ export class CompetitionService {
 
     const direct = c.access === 'private' || !c.requires_approval;
     const status = direct ? 'accepted' : 'pending';
-    await this.comps.createEntry({ competition_id: c.id, team_id: team.id, status, requested_by: uid });
+    await this.comps.createEntry({ competition_id: c.id, team_id: team.id, status, requested_by: uid }, code);
 
     if (direct) {
       await this.notifs.notify(await this.activeMembers(team.id), 'competition_join_accepted', { team: team.name, competition: c.name }, this.link(c.id), [uid]);
@@ -792,6 +793,19 @@ export class CompetitionService {
 
     const entries = await Promise.all(ladder.map(async (c) => ({ competition: c, standings: await this.standings(c.id) })));
     const plan = planSeason(entries);
+
+    if (!environment.useMock) {
+      const created = await this.comps.startNextSeason(ladder.map((competition) => competition.id), startDate, plan);
+      for (let i = 0; i < plan.length; i++) {
+        const next = created[i];
+        for (const move of plan[i].teams) {
+          const team = await this.teams.get(move.team_id);
+          const type = move.kind === 'promoted' ? 'division_promoted' : move.kind === 'relegated' ? 'division_relegated' : 'division_stays';
+          await this.notifs.notify(await this.activeMembers(move.team_id), type, { team: team?.name ?? 'Tu equipo', competition: next.name }, this.link(next.id), [uid]);
+        }
+      }
+      return created;
+    }
 
     const created: Competition[] = [];
     let upperId: string | null = null;

@@ -1,3 +1,20 @@
+// Import the functions you need from the SDKs you need
+import { initializeApp } from 'firebase/app';
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: 'AIzaSyDdUpyZUfNF82Za0I6ZwyT7c0zp1-Lasn4',
+  authDomain: 'sportcenter-dc002.firebaseapp.com',
+  projectId: 'sportcenter-dc002',
+  storageBucket: 'sportcenter-dc002.firebasestorage.app',
+  messagingSenderId: '771546243982',
+  appId: '1:771546243982:web:8a7e8867c7d6c4eb167adf',
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
 /**
  * Configuración de la app.
  *
@@ -8,9 +25,9 @@
  * configurado. NUNCA pongas aquí la service_role key.
  */
 export const environment = {
-  useMock: true,
+  useMock: false,
   supabase: {
-    url: '',
-    anonKey: '',
+    url: 'https://xnhkyqflvfqjbmcbzzct.supabase.co',
+    anonKey: 'sb_publishable_KONso1qTgvw5TBgPO0IUMw_8jjWR_1w',
   },
 };

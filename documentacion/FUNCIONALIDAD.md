@@ -2,8 +2,8 @@
 
 Documento de referencia de la funcionalidad del frontend. La implementación está en `src/app/core/logic`, `src/app/services` y los componentes; ante una discrepancia, hay que comprobar esos archivos y actualizar este documento.
 
-> **Estado:** la app usa datos simulados en el navegador (`environment.useMock = true`). Supabase y Firebase Cloud Messaging todavía no están integrados. Conectar un backend puede requerir cambios de flujo, seguridad y notificaciones; no se debe asumir que solo cambia el almacenamiento (ver `GUIA_TECNICA.md`).
-> Lo que todavía **no** existe está marcado como **[Pendiente]** y resumido en el apartado 17.
+> **Estado:** la app está conectada a Supabase (`environment.useMock = false`) para Auth, datos, Storage, operaciones de dominio y tareas periódicas. Las notificaciones in-app se persisten en Supabase. Firebase Web está configurado, pero FCM todavía no registra dispositivos ni envía push. Ver `GUIA_TECNICA.md`.
+> El apartado 17 enumera lo pendiente de implementar y de validar manualmente.
 
 ---
 
@@ -25,7 +25,7 @@ Documento de referencia de la funcionalidad del frontend. La implementación est
 | **Reserva** | Datos de la pista (club, pista, día y hora) que reserva el **local** o el **organizador**, según la competición, y que se registran en la app. |
 | **Fechas sin juego** | Periodos (Navidad, agosto...) en los que la competición no se disputa. |
 | **Aplazamiento** | Mover un partido a otra semana (lesión, falta de coincidencia de horarios), con un límite de un mes. |
-| **Notificación** | Aviso guardado en la bandeja de la app. El mock puede mostrar una notificación local mientras la app está abierta; el push remoto con FCM está pendiente. |
+| **Notificación** | Aviso guardado en la bandeja de la app en Supabase. El push remoto con FCM está pendiente. |
 
 ---
 
@@ -96,7 +96,7 @@ Los permisos se comprueban **siempre en los servicios** (no solo ocultando boton
 1. El usuario escribe **nombre, email y contraseña** (dos veces).
 2. Validaciones: nombre de 2 letras o más; email válido; contraseña de 6 o más; las dos contraseñas iguales; email no usado.
 3. Se crea la cuenta, se guarda el perfil con el nombre y se le lleva a **completar el perfil** (`/user-profile?onboarding=1`).
-4. También puede registrarse con **Google** (en modo simulado entra con una cuenta de demostración).
+4. También puede registrarse con **Google** mediante Supabase Auth. En modo mock se usa una cuenta de demostración.
 5. El registro está **abierto a cualquiera**; la **invitación** (4.3) es solo un atajo.
 
 ### 4.2 Entrar (`/login`)
@@ -107,7 +107,7 @@ Los permisos se comprueban **siempre en los servicios** (no solo ocultando boton
    - si hay una **invitación pendiente** → se aplica (4.3);
    - si había una página protegida de destino → se vuelve a ella;
    - en otro caso → **panel** (`/dashboard`).
-4. Con datos simulados, la pantalla muestra atajos con usuarios de demostración (contraseña `demo1234`).
+4. En modo mock, la pantalla muestra atajos con usuarios de demostración (contraseña `demo1234`).
 5. Un usuario ya conectado que abre `/login` o `/register` es enviado al panel.
 
 ### 4.3 Invitaciones
@@ -121,7 +121,7 @@ Los permisos se comprueban **siempre en los servicios** (no solo ocultando boton
 ### 4.4 Perfil (`/user-profile`)
 Campos: foto, nombre (obligatorio), email (solo lectura), teléfono (opcional), idioma, fecha de nacimiento, sexo, posición preferida (pádel), población, **zona**, deportes que practica y **nivel** en cada uno (cada deporte con su escala: pádel de 2,00 a 5,00; tenis por categorías), y **avisos en el móvil**.
 - El teléfono solo lo ven los jugadores con los que se tiene un partido y los organizadores de sus competiciones.
-- La foto tiene límite de tamaño (600 KB con datos simulados).
+- La foto tiene límite de tamaño de 600 KB en modo mock y 3 MB en Supabase Storage.
 - Activar los avisos en el móvil pide **permiso al navegador**; si lo deniega, se explica cómo activarlo. Junto al interruptor hay una guía plegable «¿Cómo instalo la app para recibir avisos?» (ver apartado 15).
 - En el alta (`?onboarding=1`) hay un botón «Saltar por ahora».
 
@@ -521,7 +521,7 @@ La **clasificación no se guarda**: se **calcula al vuelo** con los resultados c
 
 ## 12. Procesos automáticos
 
-Son los que, en producción, ejecutará el **servidor** (cada pocos minutos). Con datos simulados los ejecuta la propia app **cada 30 segundos** mientras haya un usuario con la sesión abierta (y al abrir la app).
+En Supabase, el **servidor** ejecuta estos procesos cada cinco minutos mediante Cron y una Edge Function protegida. En modo mock, la app los ejecuta cada 30 segundos mientras haya una sesión abierta (y al abrir la app).
 
 | Proceso | Qué hace |
 |---|---|
@@ -616,12 +616,16 @@ La app se puede instalar como PWA. **Las notificaciones push remotas aún no est
 
 ## 17. Estado actual y pendiente
 
-**Disponible en el frontend mock:** los flujos descritos arriba, sujetos al estado de verificación de la sección 16. No asumir que una integración de backend ya existe.
+**Disponible en Supabase:** Auth por contraseña/Google, perfiles y avatares, centros, equipos, competiciones, inscripciones, partidos, notificaciones in-app, procesos programados, expulsiones por incomparecencias y creación transaccional de temporadas enlazadas.
 
-**[Pendiente] — siguiente fase (backend):**
-- Conectar **Supabase**: tablas, políticas de seguridad (RLS), autenticación real, almacenamiento de imágenes y las funciones que hoy ejecuta el navegador (inicio de competiciones, avisos, aceptaciones automáticas, siguiente ronda de un torneo, expulsiones, derrotas por aplazamiento, nueva temporada). Ver `GUIA_TECNICA.md`.
-- **Notificaciones push remotas con Firebase Cloud Messaging**. Hoy solo hay avisos locales con la app abierta. La bandeja y preferencias seguirán siendo datos de Sportify en Supabase; FCM será el transporte.
-- **Verificación de email** y **recuperar/cambiar contraseña** (dependen de Supabase Auth).
+**[Pendiente] — siguiente fase (Firebase):**
+- Registrar, renovar y revocar tokens FCM por dispositivo.
+- Enviar push remotos desde el servidor mediante FCM HTTP v1, con outbox, reintentos e idempotencia.
+- Comprobar la convivencia del service worker FCM con la PWA y navegación al tocar un push.
+
+**[Pendiente] — validar antes de dar backend por cerrado:**
+- Recorrer con cuentas reales Google/email, permisos RLS, inscripción y ciclo completo de partido/competición; el typecheck no valida autorización en producción.
+- Confirmación de email y recuperación/cambio de contraseña si se habilitan en el proyecto Auth.
 
 **[Pendiente] — funcionalidad:**
 - Exportar un partido al **calendario** del móvil.

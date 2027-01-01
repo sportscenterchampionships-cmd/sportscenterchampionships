@@ -145,7 +145,7 @@ export class CompetitionDetailComponent implements OnInit {
 
   async load(first = false): Promise<void> {
     try {
-      const d = await this.comps.get(this.id);
+      const d = await this.comps.get(this.id, this.joinCode || undefined);
       this.detail.set(d);
       const started = d.competition.status === 'running' || d.competition.status === 'finished';
       const [games, stats] = started ? await Promise.all([this.gamesApi.listByCompetition(this.id), this.comps.stats(this.id)]) : [[], null];
@@ -154,7 +154,7 @@ export class CompetitionDetailComponent implements OnInit {
       const c = d.competition;
       this.bracket.set(c.type === 'tournament' && started ? await this.comps.bracket(this.id) : null);
       this.ladder.set(d.upper || d.lower ? await this.comps.ladderInfo(this.id) : null);
-      this.options.set(d.competition.status === 'enrolling' ? await this.comps.eligibleTeams(this.id) : []);
+      this.options.set(d.competition.status === 'enrolling' ? await this.comps.eligibleTeams(this.id, this.joinCode || undefined) : []);
       if (first) {
         const wanted = this.route.snapshot.queryParamMap.get('tab') as Tab | null;
         this.tab.set(wanted && this.tabs.some((t) => t.key === wanted) ? wanted : started ? (c.type === 'tournament' ? 'bracket' : 'standings') : 'info');

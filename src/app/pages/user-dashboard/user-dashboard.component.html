@@ -44,8 +44,10 @@
     <section class="home-welcome app-card">
       <div class="home-intro">
         <div>
-          <span class="home-eyebrow"><img src="assets/icons/sportify-icon.png" alt="" /> Sportify</span>
-          <h1>¡Bienvenido, {{ auth.displayName() }}!</h1>
+          <span class="home-eyebrow"
+            ><img src="assets/icons/sportify-icon.png" alt="" /> Sportify</span
+          >
+          <h1>¡Hola, {{ auth.displayName() }}!</h1>
           <p>
             Tu deporte, tu equipo y tus próximos retos, todo en un mismo lugar.
           </p>
@@ -56,16 +58,26 @@
           [attr.aria-label]="homeSportDescription()"
         >
           @for (sport of homeSports(); track sport.key; let i = $index) {
-            <div [class]="'home-sport-tile tile-' + (homeSports().length > 1 ? 'multi' : 'single') + '-' + i" [style.background-image]="'url(' + sport.image + ')'" aria-hidden="true"></div>
+          <div
+            [class]="
+              'home-sport-tile tile-' +
+              (homeSports().length > 1 ? 'multi' : 'single') +
+              '-' +
+              i
+            "
+            [style.background-image]="'url(' + sport.image + ')'"
+            aria-hidden="true"
+          ></div>
           } @empty {
-            <div class="home-visual-brand"><img src="assets/icons/sportify-icon.png" alt="" /></div>
-          }
-          @if (homeSports().length) {
-            <div class="home-sport-caption">
-              @for (sport of homeSports(); track sport.key; let last = $last) {
-                <span>{{ sport.label }}@if (!last) { <i>·</i> }</span>
-              }
-            </div>
+          <div class="home-visual-brand">
+            <img src="assets/icons/sportify-icon.png" alt="" />
+          </div>
+          } @if (homeSports().length) {
+          <div class="home-sport-caption">
+            @for (sport of homeSports(); track sport.key; let last = $last) {
+            <span>{{ sport.label }}@if (!last) { <i>·</i> }</span>
+            }
+          </div>
           }
         </div>
       </div>

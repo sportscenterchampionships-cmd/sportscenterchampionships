@@ -13,6 +13,7 @@
     "@angular/common": "^21.2.26",
     "@angular/compiler": "^21.2.26",
     "@angular/core": "^21.2.26",
+    "@angular/fire": "^21.0.0",
     "@angular/forms": "^21.2.26",
     "@angular/platform-browser": "^21.2.26",
     "@angular/platform-browser-dynamic": "^21.2.26",
@@ -20,6 +21,7 @@
     "@angular/service-worker": "^21.2.26",
     "@supabase/supabase-js": "^2.87.1",
     "bootstrap": "^5.3.8",
+    "firebase": "^12.18.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"

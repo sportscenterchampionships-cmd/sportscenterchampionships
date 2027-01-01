@@ -227,6 +227,15 @@ export class MockTeamsRepository extends TeamsRepository {
     return t ? clone(t) : null;
   }
 
+  async joinByInviteCode(code: string): Promise<Team> {
+    const team = await this.findByInviteCode(code);
+    if (!team) throw new Error('El código de invitación no es válido o ha caducado.');
+    const userId = this.db.getSession();
+    if (!userId) throw new Error('Inicia sesión para continuar.');
+    await this.upsertMember({ team_id: team.id, player_id: userId, role: 'player', status: 'active', created_at: this.clock.iso() });
+    return team;
+  }
+
   async create(team: Omit<Team, 'id' | 'created_at' | 'updated_at'>): Promise<Team> {
     const now = this.clock.iso();
     const t: Team = { ...clone(team), id: newId(), created_at: now, updated_at: now };
@@ -346,7 +355,7 @@ export class MockCompetitionsRepository extends CompetitionsRepository {
     return e ? clone(e) : null;
   }
 
-  async createEntry(e: Omit<CompetitionEntry, 'id' | 'created_at' | 'updated_at'>): Promise<CompetitionEntry> {
+  async createEntry(e: Omit<CompetitionEntry, 'id' | 'created_at' | 'updated_at'>, _privateCode?: string): Promise<CompetitionEntry> {
     const now = this.clock.iso();
     const item: CompetitionEntry = { ...clone(e), id: newId(), created_at: now, updated_at: now };
     this.db.d.entries.push(item);

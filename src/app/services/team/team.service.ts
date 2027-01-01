@@ -233,7 +233,8 @@ export class TeamService {
     if (mine?.status === 'pending') throw new AppError('Ya has enviado una solicitud a este equipo.');
 
     await this.teams.upsertMember({ team_id: teamId, player_id: uid, role: 'player', status: 'pending', created_at: this.clock.iso() });
-    await this.notifs.notify([team.captain_id], 'team_join_request', { player: profile.name, team: team.name }, this.link(teamId), [uid]);
+    // Supabase crea la solicitud y el aviso juntos en una RPC; el mock lo conserva aquí.
+    if (team.captain_id) await this.notifs.notify([team.captain_id], 'team_join_request', { player: profile.name, team: team.name }, this.link(teamId), [uid]);
   }
 
   async resolveRequest(teamId: string, playerId: string, accept: boolean): Promise<void> {
@@ -254,13 +255,7 @@ export class TeamService {
   async joinByInvite(code: string): Promise<Team> {
     const uid = this.auth.requireUserId();
     const profile = this.auth.requireProfile();
-    const team = await this.teams.findByInviteCode(code);
-    if (!team) throw new AppError('El código de invitación no es válido o ha caducado.');
-
-    const mine = (await this.teams.listMembers(team.id)).find((m) => m.player_id === uid);
-    if (mine?.status === 'active') return team;
-
-    await this.teams.upsertMember({ team_id: team.id, player_id: uid, role: 'player', status: 'active', created_at: this.clock.iso() });
+    const team = await this.teams.joinByInviteCode(code);
     await this.notifs.notify(await this.activeIds(team.id), 'team_new_member', { player: profile.name, team: team.name }, this.link(team.id), [uid]);
     return team;
   }

@@ -1,0 +1,2 @@
+-- Intentionally empty: sports and zones are domain constants in Angular.
+-- Local test fixtures belong in isolated tests, never in the hosted database.

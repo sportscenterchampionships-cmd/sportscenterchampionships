@@ -5,8 +5,10 @@ Este archivo es la referencia principal para cualquier persona o IA que cambie l
 ## Estado actual
 
 - Frontend Angular 21, standalone components, TypeScript estricto y Angular Router con hash location.
-- La app usa datos simulados en `localStorage`: `src/environments/app.environment.ts` mantiene `useMock: true`.
-- No hay repositorios Supabase implementados. `provideData()` falla a propósito si se cambia `useMock` a `false`.
+- La app usa Supabase: `src/environments/app.environment.ts` tiene `useMock: false` y solo la URL/clave publishable pública. Firebase Web conserva la inicialización local del usuario.
+- Supabase remoto tiene las migraciones 00–16: esquema relacional, RLS, perfiles/auth, Storage de avatares, comandos de equipos/competiciones/partidos, tarjetas públicas limitadas de equipos activos, búsqueda privada por código, baja de cuenta, ciclo de competición, bloqueo de scheduler, expulsión por incomparecencias, temporada siguiente atómica y control de escrituras obsoletas de partidos sin acceso al comando interno.
+- `provideData()` conecta los repositorios Supabase de Auth, perfiles, centros, equipos, competiciones, partidos y notificaciones. Edge Functions desplegadas: `team-commands`, `competition-commands`, `game-commands`, `notification-commands`, `delete-account` y `scheduled-tasks`.
+- Supabase Cron ejecuta `scheduled-tasks` cada cinco minutos; la función usa un secreto propio almacenado en Secrets/Vault y un lease en Postgres. Las notificaciones se guardan en Supabase; FCM aún no registra dispositivos ni envía push.
 - `README.md` resume funcionalidades y arquitectura vigentes. No contiene un esquema SQL; para tipos de dominio manda `src/app/models/app.interface.ts` y para acceso a datos manda `src/app/core/data/repositories.ts`.
 - El diseño es móvil primero; los listados y formularios deben seguir funcionando en escritorio.
 
@@ -20,7 +22,10 @@ Este archivo es la referencia principal para cualquier persona o IA que cambie l
 - `src/app/services/`: casos de uso. La UI debe llamar aquí y no escribir directamente en repositorios.
 - `src/app/core/data/repositories.ts`: contratos abstractos de persistencia.
 - `src/app/core/data/mock/`: implementación local de esos contratos y datos demo.
-- `src/app/core/data/data.providers.ts`: selección de implementación de persistencia.
+- `src/app/core/data/data.providers.ts`: selección entre repositorios mock y Supabase.
+- `src/app/core/data/database.types.ts`: tipos generados desde el esquema Supabase remoto.
+- `supabase/migrations/`: única fuente reproducible del esquema y comandos SQL.
+- `supabase/functions/`: comandos autenticados y proceso programado; el scheduler usa `service_role` solo en Edge.
 - `src/app/services/scheduler/scheduler.service.ts`: simulación local de tareas periódicas; no es un backend fiable.
 - `README.md`: estado y funciones visibles del producto, comandos locales y objetivo de backend.
 
@@ -81,18 +86,16 @@ Este archivo es la referencia principal para cualquier persona o IA que cambie l
 - Ese scheduler **no garantiza ejecución en segundo plano**, consistencia entre dispositivos ni una sola ejecución. En producción, mover tareas a Supabase/Edge/cron y hacer las transiciones idempotentes.
 - Los pushes actuales son notificaciones locales del navegador; no hay suscripción Web Push ni envío remoto.
 
-## Preparación para Supabase
+## Supabase activo y trabajo que falta
 
-No conectar Supabase haciendo que componentes accedan directamente al cliente. Implementar repositorios con estos contratos y cambiar `provideData()`.
+No hacer que componentes accedan directamente al cliente Supabase. Mantener servicios y repositorios como fronteras.
 
-- Guards y validación frontend mejoran UX, pero **no son seguridad**. RLS/RPC deben volver a validar usuario, membresía, capitanía, organizador, códigos y elegibilidad.
-- Varias operaciones hoy son secuencias de escrituras: crear equipo + membresía capitán, transferir capitanía, inscripción + notificaciones, arranque/calendario, avance de torneo, expulsión y nueva temporada. Deben ser transacciones/RPC atómicas.
-- Añadir restricciones únicas para membresía, inscripción activa y partido por competición/ronda/slot/leg; proteger la capacidad de equipos ante concurrencia.
-- Tareas automáticas y notificaciones deben ser idempotentes y tener claves de evento para evitar duplicados cuando hay reintentos o más de un worker.
-- La creación de notificaciones para otros usuarios debe hacerse en servidor; el cliente no puede escribir avisos ajenos con RLS.
-- Definir manejo de email-confirmation en registro Supabase: hoy el mock devuelve sesión inmediata y `RegisterComponent` guarda el perfil justo después de `signUp()`.
-- La eliminación de una cuenta debe cerrar membresías, invitados gestionados y datos relacionados con una política explícita; no confiar en el flujo secuencial del cliente.
-- Guardar imágenes en Storage, limitar tamaño/tipo en cliente y servidor, y servir URLs con la política adecuada.
+- Guards mejoran UX, pero **no son seguridad**: las RPC/RLS vuelven a validar usuario, membresía, capitanía, organizador, códigos y elegibilidad.
+- El cliente usa la clave publishable; nunca agregar `service_role` ni secretos a Angular.
+- Las lecturas de equipos para búsqueda usan tarjetas limitadas solo de equipos activos públicos; la ficha privada del equipo exige pertenencia activa. Las competiciones privadas se consultan por código y devuelven ficha completa según la decisión del producto.
+- La operación de nueva temporada calcula ascensos/descensos desde la clasificación visible y envía el plan a una RPC que valida la escalera y ejecuta la creación de temporadas e inscripciones en una transacción.
+- Antes de dar por terminado el backend, validar con cuentas reales los flujos de Google/email, permisos RLS, creación/edición, inscripciones, todos los estados de partido, baja de cuenta y ciclos de competición. No afirmar que esos recorridos están cubiertos por pruebas automáticas.
+- FCM queda para la siguiente fase: dispositivos, preferencias, limpieza de tokens inválidos, outbox/reintentos e integración HTTP v1.
 
 ## Forma de trabajar y verificar
 

@@ -2,17 +2,17 @@
 
 Sportify es una aplicación web móvil primero para organizar equipos, competiciones y partidos. Permite crear o encontrar equipos y competiciones, gestionar inscripciones, seguir calendarios y clasificaciones, y completar el flujo de reserva y resultado de cada partido.
 
-> **Estado del proyecto:** el frontend funciona actualmente con repositorios mock y datos de demostración guardados en `localStorage`. Supabase todavía no está conectado. Firebase Cloud Messaging tampoco está integrado; las notificaciones push actuales son locales del navegador.
+> **Estado del proyecto:** la app usa Supabase para autenticación, Postgres, Storage y operaciones de negocio. Las migraciones 00–13 y las Edge Functions de equipos, competiciones, partidos, notificaciones, baja de cuenta y tareas programadas están desplegadas en el proyecto `xnhkyqflvfqjbmcbzzct`. Firebase está inicializado en el frontend, pero FCM (registro de dispositivos y envío push) queda para la siguiente fase.
 
 ## Funcionalidades actuales
 
 ### Cuenta y perfil
 
 - Portada pública con acceso a registro e inicio de sesión.
-- Registro, inicio y cierre de sesión en modo mock; inicio con Google está declarado en el contrato de datos, pero no tiene proveedor Supabase implementado.
+- Registro, inicio y cierre de sesión con Supabase Auth por correo/contraseña y Google OAuth. Si el proyecto requiere confirmar el email, la app informa al usuario y permite iniciar sesión después.
 - Perfil con nombre, email, teléfono, idioma, avatar, zona, deportes y nivel por deporte.
 - Compañeros invitados sin cuenta, gestionados por el capitán de su equipo.
-- Borrado de cuenta en el mock: elimina el perfil y las credenciales locales, quita sus notificaciones y cierra sus membresías.
+- Baja de cuenta en Supabase: valida capitanías activas, cierra membresías y participaciones, conserva resultados, anonimiza el perfil y elimina la identidad Auth.
 
 ### Equipos
 
@@ -43,8 +43,8 @@ Sportify es una aplicación web móvil primero para organizar equipos, competici
 
 - Dashboard con bienvenida, avisos y accesos a Inicio, Equipos, Competiciones, Partidos y Notificaciones.
 - La portada del dashboard muestra deportes del perfil y, si aún no se han definido, los deportes de los equipos activos.
-- Notificaciones dentro de la aplicación con lectura, borrado individual y borrado completo.
-- El scheduler mock revisa cada 30 segundos inicios de competiciones, vencimientos y recordatorios mientras hay una sesión abierta.
+- Notificaciones dentro de la aplicación con lectura, borrado individual y borrado completo. Los registros se guardan en Supabase; el transporte push aún no está conectado.
+- Supabase Cron invoca cada cinco minutos una Edge Function protegida para iniciar competiciones, resolver transiciones vencidas, enviar recordatorios, avanzar torneos, expulsar equipos por incomparecencias y cerrar ligas.
 
 ## Reglas de dominio importantes
 
@@ -62,9 +62,8 @@ La referencia completa de reglas, estados y precauciones de implementación para
 
 - Angular 21, TypeScript estricto, componentes standalone y Angular Router.
 - Bootstrap 5 y estilos propios; diseño móvil primero con adaptación a escritorio.
-- Persistencia mock en `localStorage`.
-- `@supabase/supabase-js` ya figura como dependencia, pero no hay repositorios Supabase conectados.
-- Firebase/FCM no está instalado ni configurado.
+- Supabase Auth, Postgres con RLS, Storage y repositorios para todos los contratos de la app. Las reglas críticas se repiten en RPC/Edge Functions; no se confía en los guards del cliente.
+- Firebase Web está configurado; el registro/rotación de tokens, outbox y envío con FCM HTTP v1 siguen pendientes.
 
 Puntos principales del código:
 
@@ -100,16 +99,16 @@ npx tsc --noEmit -p tsconfig.app.json
 npx ngc -p tsconfig.app.json --noEmit
 ```
 
-La aplicación se sirve en modo mock por defecto. No cambies `useMock` a `false` todavía: `provideData()` lanza un error intencionado hasta que existan implementaciones Supabase para los contratos actuales.
+La aplicación apunta al proyecto Supabase de desarrollo mediante la clave publishable (pública) de `src/environments/app.environment.ts`. No guardar ahí `service_role`, claves de FCM ni secretos. Los datos demo de `/dev` solo aplican al proveedor mock.
 
-## Backend planeado
+## Backend y trabajo restante
 
-El objetivo acordado es Supabase para Auth, Postgres, Storage y lógica de servidor, y Firebase Cloud Messaging para notificaciones push. Ninguna de esas integraciones está terminada.
+Supabase cubre Auth, Postgres, Storage, RLS, RPC, Edge Functions y tareas cron. La bandeja de notificaciones ya se persiste ahí. Antes de dar el backend por cerrado hay que validar los recorridos con cuentas reales (OAuth, confirmación de email, permisos y ciclos de competición). FCM queda intencionadamente para el paso siguiente.
 
-Antes de crear migraciones, usar el modelo TypeScript y las reglas de dominio como fuente de verdad; este README describe el frontend y no es una especificación SQL. Mantener repositorios como frontera entre servicios y persistencia, aplicar RLS a los datos accesibles desde cliente y trasladar las operaciones de varios pasos a transacciones o funciones RPC. Las claves secretas de Supabase y Firebase nunca deben estar en el bundle Angular.
+Mantener `src/app/models/app.interface.ts` y las reglas de dominio como referencia de comportamiento, repositorios como frontera entre servicios y persistencia, y RLS/RPC como seguridad efectiva. Las claves secretas de Supabase y Firebase nunca deben estar en el bundle Angular.
 
-La persistencia de notificaciones de la app debe seguir en Supabase; FCM sería el transporte push. Los tokens de dispositivo necesitarán ciclo de registro/rotación/borrado y el envío deberá salir de un entorno confiable. Los procesos hoy ejecutados por `SchedulerService` deberán moverse a tareas de servidor, con transiciones idempotentes.
+La persistencia de notificaciones sigue en Supabase; FCM será el transporte push. Los tokens de dispositivo necesitan ciclo de registro/rotación/borrado y el envío debe salir de un entorno confiable. Las tareas automáticas ya se ejecutan en servidor y usan un lease para impedir ejecuciones concurrentes.
 
 ## Verificación conocida
 
-En la revisión de frontend del 1 de enero de 2027, TypeScript, compilación Angular de plantillas (`ngc`) y `git diff --check` finalizaron correctamente. `npm run build` y Karma abortaron dentro de esbuild con código 134 y sin diagnóstico Angular, incluso al ejecutarse por separado; por eso no se registran como verificaciones aprobadas. Conviene volver a ejecutarlos en un entorno estable.
+En la última revisión, `tsc --noEmit -p tsconfig.app.json`, `ngc -p tsconfig.app.json --noEmit` y `git diff --check` terminaron correctamente. `npm run build` sigue abortando con código 134 justo después de `Building...`, sin diagnóstico Angular. No he ejecutado Karma en esta pasada.

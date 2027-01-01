@@ -58,6 +58,8 @@ export abstract class TeamsRepository {
   /** Equipos activos que cumplen el filtro (el filtro por nombre de centro se resuelve en el servicio). */
   abstract search(filter: TeamFilter): Promise<Team[]>;
   abstract findByInviteCode(code: string): Promise<Team | null>;
+  /** Canjea el código en una única transacción y devuelve el equipo ya incorporado. */
+  abstract joinByInviteCode(code: string): Promise<Team>;
   abstract create(team: Omit<Team, 'id' | 'created_at' | 'updated_at'>): Promise<Team>;
   abstract update(id: string, patch: Partial<Team>): Promise<Team>;
   abstract listMembers(teamId: string): Promise<TeamMember[]>;
@@ -67,7 +69,7 @@ export abstract class TeamsRepository {
 }
 
 export abstract class CompetitionsRepository {
-  abstract get(id: string): Promise<Competition | null>;
+  abstract get(id: string, privateCode?: string): Promise<Competition | null>;
   abstract getMany(ids: string[]): Promise<Competition[]>;
   /** Solo competiciones abiertas (access = open) en estado 'enrolling'. */
   abstract searchOpen(filter: CompetitionFilter): Promise<Competition[]>;
@@ -82,8 +84,15 @@ export abstract class CompetitionsRepository {
   abstract listEntries(competitionId: string): Promise<CompetitionEntry[]>;
   abstract listEntriesByTeams(teamIds: string[]): Promise<CompetitionEntry[]>;
   abstract getEntry(id: string): Promise<CompetitionEntry | null>;
-  abstract createEntry(e: Omit<CompetitionEntry, 'id' | 'created_at' | 'updated_at'>): Promise<CompetitionEntry>;
+  abstract createEntry(e: Omit<CompetitionEntry, 'id' | 'created_at' | 'updated_at'>, privateCode?: string): Promise<CompetitionEntry>;
   abstract updateEntry(id: string, patch: Partial<CompetitionEntry>): Promise<CompetitionEntry>;
+  async startNextSeason(
+    _ladderIds: string[],
+    _startDate: string,
+    _plan: Array<{ competition_id: string; teams: Array<{ team_id: string; kind: 'promoted' | 'relegated' | 'stays' }> }>,
+  ): Promise<Competition[]> {
+    throw new Error('La creación de temporadas no está disponible en este repositorio.');
+  }
 }
 
 export abstract class GamesRepository {
