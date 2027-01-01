@@ -4,7 +4,7 @@
 
 ```
 src/app/
-  models/app.interface.ts      Modelo de dominio (nombres en snake_case = columnas futuras de Supabase)
+  models/app.interface.ts      Modelo de dominio compartido (no implica que cada interfaz sea una tabla)
   core/
     domain/constants.ts        Deportes, niveles por deporte, zonas, reglas (RULES) y etiquetas
     logic/                     Reglas de negocio PURAS (sin Angular ni datos): se pueden mover tal cual al backend
@@ -34,7 +34,7 @@ Cambiar de mock a Supabase es escribir clases nuevas que cumplan los mismos cont
 
 ## 2. Datos simulados
 
-- La configuración está en `src/environments/app.environment.ts` (`useMock`, URL y anon key de Supabase). Se llama así porque el `.gitignore` del proyecto ignora los ficheros llamados `environment.ts`.
+- La configuración está en `src/environments/app.environment.ts` (`useMock`, URL y anon key de Supabase). Los valores de proyecto se configurarán por entorno antes del despliegue; no guardar secretos de servidor en estos archivos ni en el bundle.
 - Se guardan en `localStorage` (`sc_mock_db_v2`, con un número de versión interno); la sesión en `sc_mock_session`; el desfase del reloj en `sc_clock_offset_ms`. Al cambiar la versión de los datos de demostración se reinician solos.
 - Usuarios de demostración (contraseña `demo1234`): `ana@demo.es` (organiza la liga en curso y la Segunda división), `luis@demo.es` (organiza la liga sin empezar), `marta@demo.es` (organiza la Copa Amigos y el torneo; capitana con una solicitud pendiente), `carla@demo.es`, `pablo@demo.es` (organiza la liga de tenis), `sofia@demo.es` (su equipo tiene un compañero sin cuenta), `javi@demo.es`, `dani@demo.es`.
 - Competiciones de ejemplo:
@@ -46,11 +46,13 @@ Cambiar de mock a Supabase es escribir clases nuevas que cumplan los mismos cont
 - **`/dev`**: cambiar de usuario, avanzar el reloj (+1 h, +1 día, +3 días, +7 días), ejecutar los procesos automáticos y restaurar los datos. Es la forma de probar plazos de 48 h, aplazamientos de un mes o avisos de 7 días sin esperar.
 - Las contraseñas del mock se guardan en claro en el navegador: **solo para pruebas**.
 
-## 3. Pruebas
+## 3. Pruebas y estado de verificación
 
 ```bash
-ng test        # 124 tests: lógica de negocio y ciclos completos con datos simulados
+npm test -- --watch=false --browsers=ChromeHeadless
 ```
+
+No fijar aquí un total de pruebas: consultar los archivos `*.spec.ts`. En la revisión del 1 de enero de 2027, `tsc` y `ngc` pasaron; build y Karma abortaron en esbuild con código 134 y sin diagnóstico Angular. Por tanto no se afirma que la suite esté pasando. Revisar `README.md` para el estado más reciente.
 Guion manual (usa `/dev` y los usuarios de demostración):
 1. **Liga con reservas de los equipos:** `luis` abre **Invierno** (faltan equipos). `carla` apunta **Red Net**. `luis` pulsa **Iniciar ahora**. En `/dev`, **+7 días**: llegan los avisos. El **local** registra la reserva, el **visitante** la acepta; **+7 días**: se informa el resultado y se confirma; la clasificación se actualiza.
 2. **Reserva del organizador:** `ana` y `marta` apuntan a **Copa Amigos** con el código `123456`; `marta` la inicia y **reserva la pista** del partido: los dos equipos reciben «Pista asignada».
@@ -63,45 +65,86 @@ Guion manual (usa `/dev` y los usuarios de demostración):
 9. **Invitación:** abre `…/#/login?invite=team-111111` sin sesión: tras entrar, el jugador está en el equipo.
 10. **Instalar la app:** abre `/` y revisa la guía de instalación (pestañas iPhone/Android).
 
-## 4. Siguiente fase: conectar Supabase
+## 4. Backend objetivo: Supabase + Firebase Cloud Messaging
 
-### 4.1 Tablas (propuesta; mismos campos que el modelo)
-`profiles` · `sport_centers` · `teams` · `team_members` · `competitions` · `competition_entries` · `games` · `notifications` · `push_subscriptions`.
-- Identificadores `uuid`. `availability`, `flags`, `blackout_ranges`, `postponements`, `booking` y `result` como `jsonb` (o columnas).
-- `profiles`: `is_guest boolean` y `managed_by uuid`. Los compañeros sin cuenta son perfiles **sin usuario de autenticación** (no tienen fila en `auth.users`): el `id` de `profiles` no puede ser una clave foránea obligatoria a `auth.users`; usa una columna `auth_user_id` nullable.
-- `competitions`: `type`, `level numeric(3,2)`, `level_tolerance numeric(3,2)`, `booking_mode`, `upper_competition_id` (autorreferencia), `promote_count`, `relegate_count`, `season`, `blackout_ranges`, `flags` (incluye `bracket` y `champion_team_id`).
-- `competition_entries.status`: `pending | accepted | rejected | withdrawn | expelled`.
-- `games`: `slot`, `original_week_start`, `postponements`, `postponed_by_team_id`, `flags` (incluye `advances_team_id`), `result.walkover_reason`.
-- Índices: `team_members(player_id)`, `competition_entries(competition_id, status)`, `games(competition_id, status)`, `games(week_start)`, `competitions(upper_competition_id)`, `notifications(user_id, read, created_at desc)`.
-- La **clasificación no es una tabla**: se calcula con la función de `standings.ts` (o una vista SQL).
+La implementación aún no existe. Esta sección define criterios de diseño, no es una migración lista para ejecutar. La fuente de verdad debe ser el comportamiento actual del código y los contratos de `src/app/core/data/repositories.ts`; no importar el SQL antiguo del README.
 
-### 4.2 Qué pasa al servidor
-| Hoy en el navegador | Mañana en Supabase |
-|---|---|
-| `CompetitionService.start / tryStart` (liga y torneo) | Función Postgres `start_competition(id)` (misma lógica de `schedule.ts` y `bracket.ts`) |
-| `CompetitionService.advanceTournament` | Función invocada tras cada partido cerrado |
-| `CompetitionService.startNextSeason` | Función `start_next_season(id, fecha)` (`divisions.ts`) |
-| `GameService.proposeBooking / respondBooking / organizerBook / postpone / reportResult / confirmResult / disputeResult / reportNoShow / organizerSet*` | Funciones RPC que validan estado y permisos con `game-flow.ts` |
-| `GameService.processDue` y `CompetitionService.processDue` | `pg_cron` (cada 5 min) llamando a una Edge Function (incluye derrotas por aplazamiento y expulsiones) |
-| `NotificationService.notify` para **otros** usuarios | Triggers/funciones de base de datos (RLS impide insertar avisos a otros desde el cliente); los perfiles `is_guest` se excluyen |
-| `PushService.showLocal` | Web Push: tabla `push_subscriptions` + Edge Function con claves VAPID |
+### 4.1 Módulos de datos
 
-### 4.3 Seguridad (RLS)
-- `profiles`: cada usuario lee/edita el suyo; el teléfono solo se expone a rivales y organizadores (vista); el capitán gestiona los perfiles `is_guest` de su equipo (`managed_by`).
-- `teams` / `team_members`: ficha completa solo para miembros activos; búsqueda limitada a campos públicos.
-- `competitions`: abiertas visibles; privadas solo por código (función `find_by_code`); solo el organizador edita.
-- `games`: lectura para participantes y organizador; escritura solo mediante las funciones RPC.
-- `notifications`: cada usuario solo las suyas.
+Modelo relacional inicial que se debe detallar antes de escribir migraciones:
 
-### 4.4 Autenticación
-`SupabaseService` ya está preparado con `flowType: 'pkce'` (necesario con rutas por `#`: el retorno de Google llega como `?code=`). Hay que configurar en Supabase las URLs de redirección (`https://…/sportscenterchampionships/`) y, si se activa la **confirmación de email**, ajustar el registro: tras `signUp` no habrá sesión hasta confirmar.
+- `profiles`: perfil de usuario y compañeros invitados. Campos de dominio: nombre, email, teléfono, idioma, avatar, zona, datos opcionales, preferencia push y gestión de invitado. Usar `auth_user_id uuid null unique references auth.users`; un invitado no tiene fila en `auth.users`. `managed_by` identifica al capitán que administra el perfil invitado.
+- `profile_sports`: clave compuesta `(profile_id, sport)` y nivel del perfil por deporte (actualmente pádel y tenis).
+- `sport_centers`: nombre, dirección, población, zona, teléfono, web, Maps, autor y fecha.
+- `teams`: nombre, deporte, categoría, nivel, zona derivada del centro, centro local, imagen, capitán, código de invitación, disponibilidad semanal, estado y auditoría.
+- `team_members`: clave `(team_id, player_id)`, rol capitán/jugador, estado pendiente/activo/rechazado/salido y fecha. El rol capitán debe corresponder al `captain_id` del equipo.
+- `competitions`: organizador, deporte/tipo/categoría/nivel/margen/zona, acceso y código privado, aprobación, reservas, plazas, calendario, sede, fechas, puntuación, divisiones, temporada, estado y flags.
+- `competition_entries`: competición, equipo, solicitante, estado de inscripción y auditoría. Impedir duplicados activos y más de un equipo por jugador en la misma competición.
+- `games`: competición, jornada/ronda/slot/ida-vuelta, semana actual y original, local, visitante y estado. Reserva, resultado, incomparecencia, aplazamientos e historial/flags pueden empezar como `jsonb`, con restricciones e índices para campos de consulta frecuente.
+- `notifications`: bandeja persistente de Sportify, destinatario, tipo, texto, enlace, lectura, marca de push y fecha; siempre separada del transporte push.
+- `push_devices`: tokens FCM por instalación/dispositivo, vinculados a un perfil y revocables. No reutilizar el diseño de `push_subscriptions` VAPID.
 
-### 4.5 Pasos recomendados
-1. Crear el esquema SQL + RLS.
-2. Escribir `SupabaseAuthRepository`, `SupabaseProfilesRepository`, etc. en `core/data/supabase/` (mismos contratos).
-3. Cambiar `environment.useMock` a `false` y rellenar `supabase.url` y `supabase.anonKey`.
-4. Mover las acciones de la tabla 4.2 a funciones RPC, una a una (los tests de `league-lifecycle.spec.ts` y `features-scenarios.spec.ts` sirven como especificación).
-5. Programar `pg_cron` y activar Web Push.
+Relaciones centrales: equipo → centro y capitán; equipo ↔ perfil mediante membresías; competición → organizador y centro; competición ↔ equipo mediante inscripciones; partido → competición y dos equipos; notificación/token → perfil. La clasificación se deriva de resultados cerrados; no crear una tabla persistida sin requisito nuevo.
+
+### Matriz de lectura y permisos a convertir en RLS/RPC
+
+| Recurso | Lectura prevista | Escritura prevista |
+|---|---|---|
+| Perfil / deportes | Propietario; datos mínimos de miembros del mismo equipo y participantes del mismo partido | Propietario en sus campos; capitán solo para invitados gestionados |
+| Centros | Usuarios autenticados | Usuarios autenticados crean; política de moderación futura |
+| Equipos | Miembros activos para ficha completa; vista limitada para búsqueda autenticada | Capitán edita; flujos de unión/capitanía mediante operaciones validadas |
+| Membresías | Miembros activos del equipo y capitán | RPC de solicitud, aceptación/rechazo, salida, invitación y transferencia |
+| Competiciones | Abiertas para usuarios autenticados; privadas para organizador/participantes o consulta por código sin enumeración | Organizador y RPC de unión/inscripción |
+| Inscripciones | Organizador, capitán inscrito y miembros autorizados | RPC de inscripción, aprobación, baja y expulsión |
+| Partidos | Participantes de ambos equipos y organizador | RPC que valida estado, rol, plazo y transición |
+| Notificaciones | Solo destinatario | Servidor crea; destinatario marca/borra las propias |
+| Tokens FCM | Solo propietario del token | Cliente autenticado registra/actualiza/elimina el propio; servidor envía |
+
+Dar acceso a datos compartidos mediante vistas o RPC con campos explícitos; no exponer emails, teléfonos, códigos de invitación ni tokens en búsquedas genéricas. RLS debe probarse con identidad real y con intentos negativos.
+
+La clasificación se deriva de resultados cerrados; no crear una tabla persistida sin un requisito nuevo. Elegir columnas frente a `jsonb` según consultas, restricciones y concurrencia; conservar valores de enums y fechas del dominio o definir un mapeo explícito.
+
+### 4.2 Qué debe ser atómico o ejecutarse en servidor
+
+- Crear equipo + membresía capitán; transferir capitanía; cerrar membresías y gestionar invitados al borrar cuenta.
+- Inscribir equipo con todas las comprobaciones y reservar plazas bajo concurrencia.
+- Iniciar competición y generar calendario/cuadro; avanzar torneo; cancelar/reabrir; crear temporadas y ascensos/descensos.
+- Cambios de estado de partido: reservas, aplazamientos, resultados, disputas e incomparecencias. El servidor debe comprobar identidad, rol, estado y límites; no confiar solo en Angular.
+- Crear notificaciones para otros usuarios dentro de la misma transacción de dominio cuando sea posible.
+- Procesar vencimientos con cron y operaciones idempotentes. El scheduler en el navegador solo es mock.
+
+Usar RPC/Postgres para transiciones de varias escrituras y restricciones críticas. Usar repositorios con RLS para consultas y CRUD sencillos. Mantener el cliente Supabase dentro de `core/data` y los componentes hablando con servicios.
+
+### 4.3 Seguridad
+
+- Habilitar RLS y conceder privilegios mínimos en todas las tablas expuestas. Probar accesos permitidos y denegados para `anon` y `authenticated`.
+- Perfil, notificaciones y tokens FCM solo son visibles/administrables por su propietario. El teléfono requiere una vista/consulta controlada para participantes y organizadores autorizados.
+- Las búsquedas de equipos y competiciones deben devolver solo los campos públicos necesarios. Competiciones privadas no se enumeran; el código se verifica con una función que no filtre si el código existe.
+- Escribir reglas para membresía activa, capitán y organizador en la base de datos/RPC; los guards Angular son UX, no seguridad.
+- La clave publishable puede estar en el cliente con RLS correcta. Nunca incluir `service_role`, secretos de FCM ni credenciales de cuenta de servicio en Angular o Git.
+- Crear pruebas SQL de RLS y constraints con el CLI antes de hacer deploy.
+
+### 4.4 Autenticación y archivos
+
+`SupabaseService` está preparado para PKCE, pero no existen repositorios Supabase. Configurar URLs de retorno de OAuth/Email para los orígenes local y producción reales. Definir confirmación de email y Google OAuth antes de conectar el registro: el mock entrega sesión inmediatamente; Supabase puede requerir confirmación. Guardar avatares en Supabase Storage con políticas propias, validar tamaño y tipo en cliente y servidor.
+
+### 4.5 FCM Web
+
+- Firebase se usa para transporte push; Supabase conserva notificaciones, preferencias y asociación perfil-dispositivo.
+- El cliente Angular inicializa Firebase Web, solicita permiso en contexto HTTPS, obtiene/renueva el token con VAPID de Firebase y lo registra mediante un repositorio protegido. El usuario puede revocar y cerrar sesión debe desvincular el dispositivo según la política definida.
+- El service worker de FCM debe convivir con el service worker PWA de Angular; comprobar actualización, mensajes en foreground/background, navegación al tocar el aviso y soporte de navegadores antes de darlo por terminado.
+- El envío se ejecuta en servidor con FCM HTTP v1. Preferencia inicial: Edge Function autenticada que drena eventos pendientes/outbox y usa secretos de servicio guardados en Supabase; nunca enviar desde el cliente ni hacer una petición FCM sin autenticar.
+- Hacer el envío reintentable, eliminar tokens inválidos y evitar duplicar pushes usando un idempotency/event key. El éxito de FCM no sustituye la notificación persistida en Supabase.
+
+### 4.6 Orden de implementación
+
+1. Alinear esta guía y la funcionalidad con el frontend actual; documentar entidades, estados, restricciones y matriz de acceso.
+2. Inicializar Supabase CLI/local y crear migraciones reproducibles y seed de desarrollo.
+3. Implementar esquema, índices, constraints, RPC iniciales y pruebas SQL de RLS.
+4. Conectar Supabase Auth y perfil; resolver confirmación de email y callback de Google.
+5. Implementar repositorios Supabase contrato por contrato y migrar recorridos verticales: perfil, equipo, inscripción, partido.
+6. Añadir FCM Web, almacenamiento de tokens, Edge Function de envío y pruebas en HTTPS.
+7. Mover scheduler al servidor, probar carreras/idempotencia y desplegar primero a un proyecto de staging; producción solo después de validar backups y RLS.
 
 ## 5. PWA
 

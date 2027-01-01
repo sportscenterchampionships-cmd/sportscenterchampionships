@@ -1,9 +1,8 @@
 # Sports Championships · Funcionalidad paso a paso
 
-Documento de referencia de **todo lo que hace la app** tal y como está implementada hoy en el front (con datos simulados).
-Cada regla de negocio de este documento está en el código (`src/app/core/logic` y `src/app/services`) y está cubierta por tests automáticos.
+Documento de referencia de la funcionalidad del frontend. La implementación está en `src/app/core/logic`, `src/app/services` y los componentes; ante una discrepancia, hay que comprobar esos archivos y actualizar este documento.
 
-> **Estado:** el front funciona completo con datos simulados en el navegador (`environment.useMock = true`). Cuando se conecte Supabase, la funcionalidad es la misma; solo cambia dónde se guardan los datos y quién ejecuta los procesos automáticos (ver `GUIA_TECNICA.md`).
+> **Estado:** la app usa datos simulados en el navegador (`environment.useMock = true`). Supabase y Firebase Cloud Messaging todavía no están integrados. Conectar un backend puede requerir cambios de flujo, seguridad y notificaciones; no se debe asumir que solo cambia el almacenamiento (ver `GUIA_TECNICA.md`).
 > Lo que todavía **no** existe está marcado como **[Pendiente]** y resumido en el apartado 17.
 
 ---
@@ -26,7 +25,7 @@ Cada regla de negocio de este documento está en el código (`src/app/core/logic
 | **Reserva** | Datos de la pista (club, pista, día y hora) que reserva el **local** o el **organizador**, según la competición, y que se registran en la app. |
 | **Fechas sin juego** | Periodos (Navidad, agosto...) en los que la competición no se disputa. |
 | **Aplazamiento** | Mover un partido a otra semana (lesión, falta de coincidencia de horarios), con un límite de un mes. |
-| **Notificación** | Aviso que queda siempre en la bandeja de la app y, si el usuario lo ha activado, también como **push** en el móvil (requiere tener la app instalada). |
+| **Notificación** | Aviso guardado en la bandeja de la app. El mock puede mostrar una notificación local mientras la app está abierta; el push remoto con FCM está pendiente. |
 
 ---
 
@@ -141,7 +140,7 @@ Campos: foto, nombre (obligatorio), email (solo lectura), teléfono (opcional), 
 
 De arriba abajo:
 1. **Cabecera:** tarjeta con efecto cristal sobre la imagen, con margen lateral amplio: foto del jugador (lleva al perfil), «Hola, *nombre*» y, a la derecha, el botón **«Avisos»** (sin icono de campana): con el contador en rojo y fondo blanco cuando hay avisos sin leer.
-2. **Pendiente de ti:** lo que el usuario debe hacer ya, con un toque lleva a la pantalla correcta.
+2. **Inicio:** bienvenida visual, deportes del usuario y avisos/acciones pendientes.
    - Aceptar una reserva del rival.
    - Confirmar un resultado informado por el rival.
    - Reservar pista (solo cuando el partido ya está anunciado, es decir, a 7 días o menos, y si reservan los equipos).
@@ -149,12 +148,11 @@ De arriba abajo:
    - (Capitán) solicitudes de jugadores para unirse a su equipo.
    - (Organizador) solicitudes de inscripción pendientes, resultados en disputa, incomparecencias por confirmar y, si reserva él, **partidos anunciados sin pista**.
    - Si no hay nada, muestra «Todo al día ✅».
-3. **Próximos partidos:** hasta 6, por fecha (la de la reserva o, si no hay, la de la semana de la jornada). Cada tarjeta muestra estado, equipos, competición, jornada, fecha, lugar y el siguiente paso.
-4. **Últimos resultados:** los 5 últimos partidos cerrados.
-5. **Mis equipos:** tarjetas con deporte, categoría, nivel y «Capitán». Un equipo con **solicitud pendiente** aparece **deshabilitado** («Solicitud pendiente») y no se puede abrir ni ver nada de él. Botones: crear equipo / unirse a equipo.
-6. **Mis campeonatos:** en curso, con inscripción abierta, finalizados y cancelados. Botones: crear / unirse. El organizador ve un lápiz ✎ para editar mientras no haya empezado.
+3. **Mis equipos:** sección independiente desde la navegación del dashboard; tarjetas y accesos de crear/unirse se muestran en una fila sobre el listado.
+4. **Mis competiciones:** sección independiente desde la navegación; tarjetas y accesos de crear/unirse se muestran en una fila sobre el listado.
+5. **Partidos:** sección independiente con partidos propios y filtros por estado y equipo.
 
-El panel se **refresca solo** cuando llega una notificación nueva.
+La navegación principal del dashboard se adapta a móvil (barra inferior) y a escritorio (navegación lateral). Los apartados de equipos, competiciones y partidos se abren por separado; Inicio conserva bienvenida y avisos. Notificaciones tiene su propia sección.
 
 ---
 
@@ -261,7 +259,7 @@ Solo el **capitán** inscribe a su equipo (si tiene varios, elige cuál). La app
 2. El equipo debe estar activo.
 3. Mismo **deporte**.
 4. **Nivel dentro del margen** de la competición (el mensaje indica el nivel del equipo y el rango admitido).
-5. Misma **categoría** (mixto/masculino/femenino).
+5. Categoría compatible: competición **mixta** admite equipos mixtos, masculinos y femeninos; competición masculina o femenina exige coincidencia exacta.
 6. Misma **zona** (la del centro del equipo).
 7. Mínimo de **jugadores activos** (pádel 2, tenis 1; cuentan los compañeros sin cuenta).
 8. El equipo no debe estar ya inscrito ni con solicitud pendiente.
@@ -562,7 +560,7 @@ Cada aviso se envía **una sola vez** por partido (queda anotado en el propio pa
 | `/competition/join` | Buscar competiciones abiertas / entrar con código | Con perfil |
 | `/competition/:id` | Competición con pestañas y paneles | Con perfil |
 | `/classification/:id` | Clasificación a pantalla completa | Con perfil |
-| `/games` | Mis partidos con filtros (por gestionar, próximos, jugados, descansos; equipo, deporte, club) | Con perfil |
+| `/games` | Mis partidos con filtros por estado y equipo | Con perfil |
 | `/game/:id` | Detalle del partido y todas sus acciones (reserva, resultado, aplazar...) | Participantes y organizador |
 | `/dev` | Herramientas de prueba (cambiar de usuario, avanzar el reloj) | Solo datos simulados |
 
@@ -599,7 +597,7 @@ Cada aviso se envía **una sola vez** por partido (queda anotado en el propio pa
 
 ## 15. Instalar la app y recibir avisos (PWA)
 
-Las notificaciones push **solo llegan si la app está instalada en el móvil** (en iPhone es imprescindible: iOS 16.4 o superior y abrirla desde el icono de la pantalla de inicio).
+La app se puede instalar como PWA. **Las notificaciones push remotas aún no están implementadas**: el mock solo muestra avisos locales mientras la app está abierta. La futura integración acordada es Firebase Cloud Messaging (FCM); no confundirla con la suscripción Web Push con VAPID descrita en documentación previa.
 - **Pantalla de inicio (`/`):** sección «Instala la app para recibir avisos» con explicación, pestañas **iPhone / Android**, los pasos numerados con **ilustraciones** y cómo permitir las notificaciones.
   - iPhone: abrir en Safari → Compartir → «Añadir a pantalla de inicio» → abrir desde el icono → perfil → activar avisos → «Permitir» (y, si no apareció, Ajustes → Notificaciones).
   - Android: abrir en Chrome → menú ⋮ → «Instalar aplicación» → abrir desde el icono → perfil → activar avisos → «Permitir» (y, si se bloquearon, Ajustes → Aplicaciones → Notificaciones).
@@ -611,18 +609,18 @@ Las notificaciones push **solo llegan si la app está instalada en el móvil** (
 
 ## 16. Tests y verificación
 
-- **124 tests automáticos** (`ng test`): reglas de negocio (calendario, fechas sin juego, cuadro de torneo, clasificación, niveles, disponibilidad, aplazamientos, expulsión, divisiones) y **escenarios completos** con los servicios y datos simulados (inscripción → calendario → reserva → resultado → fin; reserva por el organizador; aplazar y perder por plazo; expulsión; torneo completo con exentos y bajas; divisiones con ascensos y descensos; reapertura; compañeros sin cuenta).
-- Pruebas de **interfaz** de las pantallas y de los flujos principales (registro, equipo, competición, partido, invitaciones, torneo, aplazamiento, compañero sin cuenta).
+- Hay pruebas de lógica, servicios y escenarios en archivos `*.spec.ts`, incluidos ciclos de competición, partidos, divisiones e invitados. No mantener un total fijo aquí: puede cambiar al añadir o quitar casos.
+- En la auditoría del 1 de enero de 2027, `tsc` y `ngc` finalizaron correctamente. `npm test -- --watch=false --browsers=ChromeHeadless` y `npm run build` abortaron dentro de esbuild con código 134 y sin diagnóstico Angular; no se consideran pruebas aprobadas. Consultar `README.md` para el estado verificado más reciente.
 
 ---
 
 ## 17. Estado actual y pendiente
 
-**Hecho y probado (front con datos simulados):** todo lo descrito arriba.
+**Disponible en el frontend mock:** los flujos descritos arriba, sujetos al estado de verificación de la sección 16. No asumir que una integración de backend ya existe.
 
 **[Pendiente] — siguiente fase (backend):**
 - Conectar **Supabase**: tablas, políticas de seguridad (RLS), autenticación real, almacenamiento de imágenes y las funciones que hoy ejecuta el navegador (inicio de competiciones, avisos, aceptaciones automáticas, siguiente ronda de un torneo, expulsiones, derrotas por aplazamiento, nueva temporada). Ver `GUIA_TECNICA.md`.
-- **Notificaciones push reales** (suscripción Web Push + envío desde servidor). Hoy solo hay avisos locales con la app abierta.
+- **Notificaciones push remotas con Firebase Cloud Messaging**. Hoy solo hay avisos locales con la app abierta. La bandeja y preferencias seguirán siendo datos de Sportify en Supabase; FCM será el transporte.
 - **Verificación de email** y **recuperar/cambiar contraseña** (dependen de Supabase Auth).
 
 **[Pendiente] — funcionalidad:**
