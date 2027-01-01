@@ -7,7 +7,7 @@ Este archivo es la referencia principal para cualquier persona o IA que cambie l
 - Frontend Angular 21, standalone components, TypeScript estricto y Angular Router con hash location.
 - La app usa datos simulados en `localStorage`: `src/environments/app.environment.ts` mantiene `useMock: true`.
 - No hay repositorios Supabase implementados. `provideData()` falla a propósito si se cambia `useMock` a `false`.
-- El esquema SQL que aparece en `README.md` es un borrador anterior y **no coincide con el modelo actual**. No usarlo para implementar la BD sin primero diseñar una migración nueva desde los tipos y reglas de este proyecto.
+- `README.md` resume funcionalidades y arquitectura vigentes. No contiene un esquema SQL; para tipos de dominio manda `src/app/models/app.interface.ts` y para acceso a datos manda `src/app/core/data/repositories.ts`.
 - El diseño es móvil primero; los listados y formularios deben seguir funcionando en escritorio.
 
 ## Mapa del código
@@ -22,6 +22,7 @@ Este archivo es la referencia principal para cualquier persona o IA que cambie l
 - `src/app/core/data/mock/`: implementación local de esos contratos y datos demo.
 - `src/app/core/data/data.providers.ts`: selección de implementación de persistencia.
 - `src/app/services/scheduler/scheduler.service.ts`: simulación local de tareas periódicas; no es un backend fiable.
+- `README.md`: estado y funciones visibles del producto, comandos locales y objetivo de backend.
 
 ### Rutas de usuario
 
