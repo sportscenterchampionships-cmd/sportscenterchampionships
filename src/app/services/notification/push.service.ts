@@ -59,12 +59,28 @@ export class PushService {
     const messaging = await this.messaging();
     if (!messaging) return false;
     const registration = await this.messagingRegistration();
-    const token = await getToken(messaging, { vapidKey: firebaseVapidKey, serviceWorkerRegistration: registration });
+    const token = await this.getFcmToken(messaging, registration);
     if (!token) return false;
     const { error } = await this.sb.client.rpc('register_push_device', { p_fcm_token: token, p_platform: 'web' });
     if (error) throw new Error(error.message);
     this.startForegroundListener(messaging, registration);
     return true;
+  }
+
+  private async getFcmToken(messaging: Messaging, registration: ServiceWorkerRegistration): Promise<string> {
+    const options = { vapidKey: firebaseVapidKey, serviceWorkerRegistration: registration };
+    try {
+      return await getToken(messaging, options);
+    } catch (error) {
+      const message = error instanceof Error ? error.message.toLowerCase() : '';
+      if (!message.includes('registration failed - push service error')) throw error;
+
+      // Chrome can retain an incomplete subscription after a failed first attempt.
+      // Clear only the FCM worker's subscription and retry once.
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) await subscription.unsubscribe();
+      return getToken(messaging, options);
+    }
   }
 
   private async messaging(): Promise<Messaging | null> {
